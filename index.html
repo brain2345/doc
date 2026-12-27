@@ -815,7 +815,7 @@ function openReportGroup(id) { curReportGroup = id; render(); }
 function backReport() { curReportGroup = null; render(); }
 function reportHtml(p) {
   const groups = p.reportGroups || [];
-  const monOnly = s => { const m = String(s).match(/(\d{4})[-年](\d{1,2})(?:[-月]|$)/); return m ? (+m[2]) + "月" : s; };
+  const ymOnly = s => { const m = String(s).match(/(\d{4})[-年](\d{1,2})(?:[-月]|$)/); return m ? m[1].slice(-2) + "年" + (+m[2]) + "月" : s; };
   const markCls = m => {
     if (/高|↑|超标|未达标|偏高/.test(m)) return "high";
     if (/低|↓|极低|偏低/.test(m)) return "low";
@@ -828,14 +828,14 @@ function reportHtml(p) {
     const g = groups.find(x => x.id === curReportGroup);
     if (!g) { curReportGroup = null; return reportHtml(p); }
     if (curReportGroup === "img") {
-      const pics = g.items.map(it => '<div class="img-card"><div class="img-t">' + monOnly(it.date) + ' · ' + it.name + '</div><img src="' + ARCHIVE_IMGS[it.img] + '" alt="' + it.name + '" onclick="openImg(\'' + it.img + '\')"><div class="img-n">' + it.result + '</div></div>').join("");
+      const pics = g.items.map(it => '<div class="img-card"><div class="img-t">' + ymOnly(it.date) + ' · ' + it.name + '</div><img src="' + ARCHIVE_IMGS[it.img] + '" alt="' + it.name + '" onclick="openImg(\'' + it.img + '\')"><div class="img-n">' + it.result + '</div></div>').join("");
       return '<button class="back" onclick="backReport()">← 返回报告分类</button>' +
         '<div class="d-title"><span class="pg-icon">🖼</span>' + g.name + '</div>' + pics +
         '<p style="font-size:13px;color:#8195a8;margin-top:8px">点图片放大查看；再点图片可切换 1:1 原尺寸。</p>';
     }
     const items = [...g.items].sort((a,b) => String(b.date).localeCompare(String(a.date))).map(it => {
       const mcls = markCls(it.mark);
-      return '<tr><td class="c-date">' + monOnly(it.date) + '</td><td class="c-main">' + it.name + '</td><td data-f="结果">' + it.result + '</td><td data-f="标记"><span class="r-mark ' + mcls + '">' + it.mark + '</span></td></tr>';
+      return '<tr><td class="c-date">' + ymOnly(it.date) + '</td><td class="c-main">' + it.name + '</td><td data-f="结果">' + it.result + '</td><td data-f="标记"><span class="r-mark ' + mcls + '">' + it.mark + '</span></td></tr>';
     }).join("");
     return '<button class="back" onclick="backReport()">← 返回报告分类</button>' +
       '<div class="d-title"><span class="pg-icon">' + ((PLAN_GROUPS.find(x => g.name.includes(x.name.split('·')[0].trim())) || {icon:'📎'}).icon) + '</span>' + g.name + '</div>' +
@@ -845,7 +845,7 @@ function reportHtml(p) {
   const cards = groups.map(g => {
     const ds = g.items.map(i => String(i.date)).sort().reverse();
     const ico = (PLAN_GROUPS.find(x => g.name.includes(x.name.split('·')[0].trim())) || {icon:'📎'}).icon;
-    return '<div class="rcard" onclick="openReportGroup(\'' + g.id + '\')"><b><span class="pg-icon">' + ico + '</span>' + g.name + '</b><span>' + g.items.length + ' 份 · 最新 ' + monOnly(ds[0] || '—') + '</span></div>';
+    return '<div class="rcard" onclick="openReportGroup(\'' + g.id + '\')"><b><span class="pg-icon">' + ico + '</span>' + g.name + '</b><span>' + g.items.length + ' 份 · 最新 ' + ymOnly(ds[0] || '—') + '</span></div>';
   }).join("");
   return '<div class="rcards">' + cards + '</div><p style="font-size:13px;color:#8195a8;margin-top:8px">按病症分类 · 点分类看该病所有报告及结果。</p>';
 }
