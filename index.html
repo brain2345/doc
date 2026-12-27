@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>爸妈健康管理</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { background:#eef3f9; }
+  html:fullscreen { background:#eef3f9; width:100%; height:100%; overflow:auto; }
+  html:fullscreen .wrap { max-width:1500px; }
+  body { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; background:#eef3f9; color:#1a2b3c; line-height:1.7; font-size:16px; }
+  .wrap { max-width:1180px; margin:0 auto; padding:14px 16px 60px; }
+  header { background:linear-gradient(135deg,#1e5eb8,#2f7de1); color:#fff; border-radius:16px; padding:16px 20px; margin-bottom:14px; display:flex; align-items:center; gap:14px; }
+  header .h-left { flex:1; min-width:0; }
+  header h1 { font-size:21px; }
+  header p { font-size:13px; opacity:.9; margin-top:4px; }
+  .fsbtn { flex-shrink:0; border:1px solid rgba(255,255,255,.55); background:rgba(255,255,255,.14); color:#fff; font-family:inherit; font-size:14px; font-weight:600; border-radius:9px; padding:8px 15px; cursor:pointer; white-space:nowrap; }
+  .fsbtn:hover { background:rgba(255,255,255,.28); }
+  .fsbtn small { display:block; font-size:11px; font-weight:400; opacity:.85; margin-top:1px; }
+  .h-btns { flex-shrink:0; display:flex; gap:8px; }
+  .allergy-banner { background:#fff3f3; border-left:4px solid #a32d2d; border-radius:10px; padding:10px 14px; margin:12px 0 14px; font-size:14px; color:#6b2323; }
+  .allergy-banner b { color:#a32d2d; }
+  .tabs { display:flex; gap:10px; margin-bottom:14px; }
+  .tab { flex:1; border:none; border-radius:12px; padding:13px 8px; font-size:18px; font-weight:600; font-family:inherit; background:#dde7f2; color:#5b6b7c; cursor:pointer; }
+  .tab.active { background:#1e5eb8; color:#fff; }
+  .workbench { display:flex; gap:12px; align-items:flex-start; }
+  .sidenav { width:104px; flex-shrink:0; position:sticky; top:10px; }
+  .nav-item { display:flex; flex-direction:column; gap:3px; align-items:center; text-align:center; background:#fff; border-radius:10px; padding:11px 4px; margin-bottom:7px; cursor:pointer; font-size:14px; font-weight:600; color:#33475c; box-shadow:0 2px 6px rgba(30,94,184,.06); }
+  .nav-item .n-ico { font-size:19px; line-height:1; }
+  .nav-item.active { background:#1e5eb8; color:#fff; }
+  @media (max-width:900px) {
+    .wrap { max-width:100%; padding:12px 10px 60px; }
+    .sidenav { width:82px; }
+    .nav-item { font-size:12.5px; padding:9px 2px; }
+    .nav-item .n-ico { font-size:17px; }
+    .detail { padding:14px; }
+  }
+  @media (max-width:680px) {
+    /* 侧栏保持左侧竖排，收窄到 62px */
+    .workbench { gap:8px; }
+    .sidenav { width:62px; position:static; }
+    .nav-item { flex-direction:column; gap:2px; padding:8px 1px; margin-bottom:6px; font-size:11px; letter-spacing:-0.3px; }
+    .nav-item .n-ico { font-size:15px; }
+    .detail { padding:14px 12px; }
+    header { padding:12px 14px; gap:10px; }
+    .h-btns { gap:6px; }
+    .fsbtn { font-size:13px; padding:7px 10px; }
+    .fsbtn small { display:none; }
+  }
+  /* 视图「卡片」：表头隐藏，每行一张卡（手机默认，桌面也能手动切） */
+  body.view-card table.k { font-size:12.5px; display:block; margin:10px 0; }
+  body.view-card table.k tbody { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:9px; }
+  body.view-card table.k tr.k-head { display:none; }
+  body.view-card table.k tr { display:block; border:1px solid #e3e8ee; border-radius:9px; padding:7px 11px 8px; background:#fff; box-shadow:0 1px 3px rgba(30,94,184,.05); }
+  body.view-card table.k td { display:block; border:none; padding:2.5px 0; line-height:1.55; vertical-align:baseline; }
+  body.view-card table.k td.c-main { font-weight:600; font-size:13.5px; color:#17406e; padding-bottom:1px; }
+  body.view-card table.k td.c-main b { color:#17406e; }
+  body.view-card table.k td.c-main a { color:#1e5eb8; }
+  body.view-card table.k td.c-date { font-size:11px; color:#8195a8; }
+  body.view-card table.k td[data-f]::before { content:attr(data-f); display:inline-block; font-size:10.5px; color:#8a97a5; background:#f1f4f7; border-radius:3px; padding:0 4px; margin-right:6px; transform:translateY(-1px); }
+  /* 视图「表格」：小屏也不卡片化，横向滚动看 */
+  body.view-table table.k { min-width:560px; }
+  .detail-pane { flex:1; min-width:0; }
+  .detail { background:#fff; border-radius:14px; padding:22px 24px; box-shadow:0 2px 8px rgba(30,94,184,.07); }
+  .back, .btn { border:none; background:#e8f0fb; color:#1e5eb8; font-family:inherit; font-size:14px; font-weight:600; border-radius:8px; padding:6px 14px; margin-bottom:14px; cursor:pointer; }
+  .btn { display:inline-block; background:#1e5eb8; color:#fff; }
+  .detail h2 { font-size:18px; color:#1e5eb8; margin-bottom:12px; }
+  .detail h3 { font-size:15.5px; color:#17406e; margin:18px 0 8px; }
+  .kv { font-size:15px; margin:5px 0; }
+  .kv b { color:#17406e; }
+  table.k { width:100%; border-collapse:collapse; font-size:14px; margin:10px 0; }
+  table.k th { background:#e8f0fb; color:#17406e; padding:8px 9px; text-align:left; border:1px solid #d5e2f2; white-space:nowrap; }
+  table.k td { padding:7px 9px; border:1px solid #e2eaf4; vertical-align:top; }
+  .detail-pane { overflow-x:auto; }
+  .rcards { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; margin:10px 0; }
+  .rcard { background:#f6f9fd; border:1px solid #d5e2f2; border-radius:12px; padding:12px 14px; cursor:pointer; display:flex; flex-direction:column; gap:3px; }
+  .rcard:hover { background:#e8f0fb; }
+  .rcard b { font-size:15px; color:#17406e; display:flex; align-items:center; gap:6px; }
+  .rcard span { font-size:12.5px; color:#6f7f90; }
+  table.k tr.click { cursor:pointer; }
+  table.k tr.click:hover { background:#f6f9fd; }
+  table.k a { color:#1e5eb8; font-weight:600; text-decoration:underline; cursor:pointer; }
+  table.k.report { table-layout:fixed; }
+  table.k.report th:nth-child(1) { width:16%; }
+  table.k.report th:nth-child(2) { width:26%; }
+  table.k.report th:nth-child(3) { width:44%; }
+  table.k.report th:nth-child(4) { width:14%; }
+  table.k.report td:nth-child(4) { text-align:center; }
+  .r-mark { display:inline-block; border-radius:4px; padding:1px 7px; font-size:12px; font-weight:600; white-space:nowrap; }
+  .r-mark.high { background:#fdeaea; color:#a32d2d; }
+  .r-mark.low { background:#e8f4fd; color:#1e5eb8; }
+  .r-mark.warn { background:#fdf6ea; color:#b47800; }
+  .r-mark.ok { background:#e9f6ef; color:#2a7d46; }
+  .r-mark.gray { background:#f0f2f5; color:#5b6b7c; }
+  .r-mark.op { background:#f3e8fb; color:#7b2cbf; }
+  .d-rg { margin-top:10px; }
+  .d-rg button { margin-right:8px; margin-bottom:6px; }
+  table.k.meds { table-layout:fixed; }
+  table.k.meds th:nth-child(1) { width:24%; }
+  table.k.meds th:nth-child(2) { width:33%; }
+  .tag { display:inline-block; border-radius:4px; padding:1px 8px; font-size:12px; white-space:nowrap; }
+  .tag.t-go { cursor:pointer; box-shadow:inset 0 0 0 1px rgba(30,94,184,.25); }
+  .tag.t-go:hover { filter:brightness(.95); }
+  .t-red { background:#fdeaea; color:#a32d2d; }
+  .t-yellow { background:#fdf6ea; color:#b06a10; }
+  .t-blue { background:#e8f0fb; color:#1e5eb8; }
+  .t-green { background:#e6f7ec; color:#1c7c43; }
+  .plan-item { display:flex; gap:12px; align-items:flex-start; border-radius:8px; padding:8px 12px; margin-bottom:6px; border:1px solid #e6ecf3; background:#fff; }
+  .plan-item.hot { background:#fff; border-color:#e6ecf3; border-left:3px solid #c04a4a; }
+  .plan-item.soon { background:#fff; border-color:#e6ecf3; border-left:3px solid #c9a04a; }
+  .plan-item .p-title { font-weight:600; font-size:14px; color:#2a3b4d; line-height:1.4; }
+  .plan-item .p-title .n-ico { font-size:13px; }
+  .plan-item .p-sub { font-size:12.5px; color:#5b6b7c; margin-top:1px; line-height:1.4; }
+  .plan-item .p-note { font-size:12px; color:#8a97a5; margin-top:3px; }
+  .p-cnt { display:inline-block; font-size:11px; color:#6b7280; background:#f1f3f5; border-radius:3px; padding:0 5px; margin-right:5px; }
+  .annual { border:1px solid #e3e8ee; border-radius:8px; padding:8px 10px 10px; margin-bottom:14px; background:#fafbfc; }
+  .an-head { display:flex; align-items:center; gap:7px; font-size:14.5px; font-weight:600; color:#17406e; margin-bottom:0; padding:6px 10px; background:#eef3f9; border-radius:7px; border-left:4px solid #7b93ad; cursor:pointer; user-select:none; }
+  .an-head:hover { background:#e6edf5; }
+  .an-tip { margin-left:auto; font-size:11.5px; font-weight:400; color:#8195a8; white-space:nowrap; }
+  .an-body { margin-top:6px; }
+  .an-item { display:flex; align-items:baseline; gap:5px; flex-wrap:wrap; padding:3px 2px; border-top:1px solid #eef1f4; font-size:12.5px; }
+  .an-item:first-child { border-top:none; }
+  .an-item .pg-icon { font-size:14px; }
+  .an-name { color:#2f3b4a; }
+  .an-freq { font-size:10.5px; color:#6b7280; background:#f1f3f5; border-radius:3px; padding:0 4px; }
+  .an-freq.hot { background:#fdf0e6; color:#a35b16; }
+  .an-note { flex-basis:100%; font-size:11px; color:#8a97a5; margin-top:1px; line-height:1.45; }
+  .plan-item .p-date { margin-left:auto; white-space:nowrap; text-align:right; min-width:70px; }
+  .p-day { font-size:13px; font-weight:600; color:#2a3b4d; }
+  .p-dt { font-size:11.5px; color:#7d8b99; }
+  .hot .p-day { color:#a32d2d; }
+  .soon .p-day { color:#b06a10; }
+  .p-must { display:inline-block; margin-left:6px; border-radius:4px; padding:0 6px; font-size:10.5px; font-weight:600; background:#f5e3e3; color:#a32d2d; border:1px solid #e0bcbc; vertical-align:middle; }
+  .pg-now { margin-left:8px; border-radius:4px; padding:0 7px; font-size:10.5px; font-weight:600; background:#f7ecd8; color:#8a5f10; border:1px solid #e3cfa4; }
+  .plan-tip { font-size:13px; color:#8195a8; margin-top:6px; line-height:1.6; }
+  .plan-tip b { color:#a32d2d; }
+  .g-h { display:flex; align-items:center; gap:8px; font-size:15.5px; font-weight:600; color:#17406e; background:#e8f0fb; border-left:4px solid #1e5eb8; border-radius:8px; padding:7px 12px; margin:16px 0 8px; }
+  .g-h:first-of-type { margin-top:2px; }
+  .d-title { display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:18px; font-weight:600; margin-bottom:6px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 14px; }
+  .chip { display:inline-block; border-radius:20px; padding:3px 14px; font-size:13.5px; font-weight:600; }
+  .c-done { background:#e6f7ec; color:#1c7c43; }
+  .c-active { background:#fdeaea; color:#a32d2d; }
+  .c-check { background:#e8f0fb; color:#1e5eb8; }
+  .c-gray { background:#eef1f5; color:#5b6b7c; }
+  .none { color:#9aa8b8; font-size:14px; margin:2px 0 12px; }
+  .pgroup { margin:14px 0 16px; background:#f6f9fd; border:1px solid #d5e2f2; border-radius:12px; padding:10px 12px 12px; }
+  .pg-title { display:flex; align-items:center; gap:8px; font-size:15.5px; font-weight:600; color:#17406e; margin:0 0 10px; padding:7px 12px; background:#e8f0fb; border-radius:8px; border-left:4px solid #1e5eb8; cursor:pointer; user-select:none; }
+  .pg-title:hover { background:#dbe8f7; }
+  .pg-caret { width:14px; flex-shrink:0; font-size:13px; color:#5b6b7c; text-align:center; }
+  .pg-icon { font-size:17px; line-height:1; }
+  .sym-li { position:relative; font-size:13.5px; color:#33475c; padding:4px 2px 4px 13px; border-top:1px solid #eef1f4; line-height:1.6; }
+  .sym-li::before { content:""; position:absolute; left:3px; top:12px; width:4px; height:4px; border-radius:50%; background:#b9c8d8; }
+  .pg-count { margin-left:auto; font-size:12px; font-weight:500; color:#5b6b7c; background:#fff; border:1px solid #d5e2f2; border-radius:10px; padding:1px 9px; white-space:nowrap; }
+  .pg-empty { margin-left:auto; font-size:11.5px; color:#9aa8b8; white-space:nowrap; }
+  .pgroup .plan-item:last-child { margin-bottom:0; }
+  .tldate { font-size:12px; color:#6f7f90; }
+  .tlevent { font-size:13.5px; font-weight:500; color:#1e3a4d; }
+  table.k.surg { table-layout:fixed; }
+  table.k.surg tr.r-key td { background:#fff6f6; }
+  table.k.surg td .sflag { margin-left:4px; white-space:nowrap; }
+  table.k.surg th:nth-child(1) { width:20%; }
+  table.k.surg th:nth-child(2) { width:14%; }
+  table.k.surg th:nth-child(3) { width:22%; }
+  table.k.surg th:nth-child(4) { width:44%; }
+  .footer-note { text-align:center; color:#9aa8b8; font-size:13px; margin-top:18px; padding:0 20px; }
+  /* 手机 + 表格视图：固定列宽 + 小字，状态列拉进屏幕不横滚 */
+  @media (max-width:680px) {
+    body.view-table table.k { font-size:11.5px; table-layout:fixed; width:100%; min-width:0; }
+    body.view-table table.k th { padding:6px 5px; white-space:normal; }
+    body.view-table table.k td { padding:6px 5px; word-break:break-word; }
+    body.view-table table.k.iss th:nth-child(1) { width:33%; }
+    body.view-table table.k.iss th:nth-child(2) { width:16%; }
+    body.view-table table.k.iss th:nth-child(3) { width:17%; }
+    body.view-table table.k.iss th:nth-child(4) { width:34%; }
+    body.view-table table.k.tl th:nth-child(1) { width:38%; }
+    body.view-table table.k.ex th:nth-child(1) { width:29%; }
+    body.view-table table.k.ex th:nth-child(2) { width:23%; }
+    body.view-table table.k.meds th:nth-child(1) { width:30%; }
+    body.view-table table.k.meds th:nth-child(2) { width:34%; }
+    body.view-table table.k.report th:nth-child(1) { width:23%; }
+    body.view-table table.k.report th:nth-child(2) { width:27%; }
+    body.view-table table.k.report th:nth-child(3) { width:36%; }
+    body.view-table table.k.report th:nth-child(4) { width:14%; }
+    body.view-table table.k.surg th:nth-child(1) { width:24%; }
+    body.view-table table.k.surg th:nth-child(2) { width:18%; }
+    body.view-table table.k.surg th:nth-child(3) { width:22%; }
+    body.view-table table.k.surg th:nth-child(4) { width:36%; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="h-left">
+    <h1>爸妈健康管理</h1>
+    <p>最近更新：2026-10-31</p>
+  </div>
+  <div class="h-btns">
+    <button class="fsbtn" id="vmbtn" onclick="toggleView()" title="点此切换 卡片 / 表格">▤ <span id="vm-txt">表格</span></button>
+    <button class="fsbtn" id="fsbtn" onclick="toggleFull()">⛶ <span id="fs-txt">全屏</span><small>或按 F11</small></button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" id="tab-dad" onclick="showPerson('dad')">爸 爸</button>
+  <button class="tab" id="tab-mom" onclick="showPerson('mom')">妈 妈</button>
+</div>
+
+<div id="main"></div>
+
+<p class="footer-note">⚠️ 本档案仅为家庭记录工具，用药调整、检查安排以医生意见为准。<br>危急情况直接打120。</p>
+</div>
+
+<script>
+const DATA = {
+dad: {
+  name: "爸爸",
+  mods: [
+    { id:"basic", icon:"🪪", name:"基本档案" },
+    { id:"issues", icon:"⚠️", name:"病史" },
+    { id:"surgery", icon:"🏥", name:"手术史" },
+    { id:"sym", icon:"🩺", name:"症状" },
+    { id:"meds", icon:"💊", name:"用药" },
+    { id:"checkup", icon:"📅", name:"复查计划" },
+    { id:"report", icon:"📎", name:"报告存档" }
+  ],
+  symptoms: [
+    { icon:"🧠", t:"头部相关", items:[
+      "头晕"
+    ]},
+    { icon:"🫀", t:"心脏相关", items:[
+      "活动后心累、乏力（走快、走久明显）",
+      "心脏“空唠唠”样不适"
+    ]},
+    { icon:"🍽", t:"胃部相关", items:[
+      "胃部隐痛（饭后2小时加重，平躺可缓解）"
+    ]},
+    { icon:"🦴", t:"腰 / 臀部相关", items:[
+      "腰疼",
+      "右侧臀部刺痛",
+      "腰两侧痒"
+    ]}
+  ],
+  basic: '<div class="kv"><b>姓名：</b>孙洪革</div><div class="kv"><b>性别：</b>男</div><div class="kv"><b>出生日期：</b>1968-10-06</div><div class="kv"><b>年龄：</b>58岁</div><div class="kv"><b>血型：</b>B型</div><div class="kv"><b>身高：</b>176cm</div><div class="kv"><b>体重：</b>78kg</div><div class="kv"><b>过敏史：</b>无</div><div class="kv"><b>吸烟史：</b>40年，已戒</div><div class="kv"><b>饮酒史：</b>心梗前每日2~3两，已忌</div>',
+  diseases: [
+    { id:"heart", name:"冠心病", start:"2026-09-20", dur:"本次", status:"术后治疗中", tag:"t-red", chips:["完成治疗","按时复查"], rg:"heart", ch:1,
+      summary:"2026-09-20急性心梗，三支病变。当日植入支架2个（回旋支100%闭塞）；09-30植入支架1个（右冠80%闭塞）；前降支70%狭窄暂不放支架。",
+      timeline: [
+        { date:"2026-09-20", event:"急性心梗", result:"下壁、侧壁ST段显著压低；当日第一次PCI，回旋支100%闭塞，植入支架2个" },
+        { date:"2026-09-27", event:"心脏超声", result:"左室收缩功能正常" },
+        { date:"2026-09-30", event:"第二次PCI", result:"右冠80%闭塞，植入支架1个；前降支70%狭窄暂不放支架" },
+        { date:"2026-09-30", event:"血脂", result:"LDL-C 3.04 mmol/L（目标<1.8），未达标" }
+      ],
+      meds: [
+        { name:"阿司匹林", freq:"每日1次，每次1片", use:"抗血小板" },
+        { name:"替格瑞洛", freq:"每日2次，每次1片", use:"抗血小板（至少12个月）" },
+        { name:"瑞舒伐他汀", freq:"每晚1次，每次1片", use:"调脂稳斑" },
+        { name:"依折麦布", freq:"每日1次，每次1片", use:"辅助降脂" },
+        { name:"美托洛尔缓释片", freq:"每日1次", use:"控制心率 · 47.5mg" },
+        { name:"复方丹参滴丸", freq:"每日3次", use:"活血化瘀" },
+        { name:"雷贝拉唑", freq:"每日1次，每次1片", use:"护胃" },
+        { name:"替普瑞酮", freq:"每日3次，每次1片", use:"护胃" }
+      ],
+      exams: [
+        { name:"心电图", date:"2026-09-20", result:"窦性心律，ST压低，下壁/侧壁心肌损伤" },
+        { name:"心脏超声", date:"2026-09-27", result:"左室收缩功能正常" },
+        { name:"血脂", date:"2026-09-30", result:"LDL-C 3.04 mmol/L（目标<1.8）" }
+      ]
+    },
+    { id:"dizzy", name:"头晕", start:"2026-10-03", dur:"本次", status:"好转观察中", tag:"t-yellow", chips:["正在治疗"], rg:"brain",
+      summary:"10月3日头晕起病，10月6日晚嘴肿+右侧面麻游走发作。脑CT/脑核磁/脑血管/颈部血管均未见明显异常；改善循环治疗后好转。",
+      timeline: [
+        { date:"2026-10-03", event:"头晕起病", result:"卧位明显，活动后稍缓解，伴恶心" },
+        { date:"2026-10-06", event:"脑CT", result:"未见异常" },
+        { date:"2026-10-06", event:"面麻发作", result:"右上脸→上唇→右下唇→鼻旁→额头→下巴→右臂胀感；无肢体无力、言语不清、意识障碍" },
+        { date:"2026-10月", event:"脑血管检查", result:"未见异常" },
+        { date:"2026-10月", event:"颈部血管超声", result:"小斑块，无明显狭窄" },
+        { date:"其后", event:"改善循环治疗", result:"天麻素、盐酸川芎嗪输液后明显好转" }
+      ],
+      exams: [
+        { name:"脑核磁", date:"2026-09-20", result:"未见异常" },
+        { name:"脑CT", date:"2026-10-06", result:"未见异常" },
+        { name:"脑血管检查", date:"2026-10月", result:"未见异常" },
+        { name:"颈部血管超声", date:"2026-10月", result:"小斑块，无明显狭窄" }
+      ]
+    },
+    { id:"nodule", name:"肺结节", start:"2026-09-27", dur:"随访中", status:"6个月复查", tag:"t-yellow", chips:["按时复查"], rg:"lung",
+      summary:"左肺上叶7×5mm实性结节，6个月后复查胸部CT对比。",
+      timeline: [
+        { date:"2026-09-27", event:"胸部CT", result:"双肺散在微小结节，最大7×5mm（左肺上叶，实性）" }
+      ]
+    },
+    { id:"hbp", name:"高血压", start:"待补充", dur:"长期", status:"长期管理", tag:"t-yellow", chips:["按时复查"], rg:"heart", ch:1,
+      summary:"<b style='color:#a32d2d'>起病时间、目前吃的降压药、血压控制情况待补充</b>——下次问诊或翻旧病历后告诉我，我来补全。",
+      timeline: [
+        { date:"待补充", event:"确诊与用药情况", result:"待补充" }
+      ]
+    },
+    { id:"lung", name:"肺气肿", start:"2026-09-27", dur:"既往+本次", status:"稳定", tag:"t-blue", chips:["按时复查"], rg:"lung",
+      summary:"9月27日胸部CT：肺气肿、双肺间质性改变；既往肺大泡。与长期吸烟相关。",
+      meds: [
+        { name:"全再乐吸入剂", freq:"每日1次吸入", use:"扩张气道 · 氟替美维粉雾剂" }
+      ],
+      timeline: [
+        { date:"既往", event:"肺大泡", result:"检查发现" },
+        { date:"2026-09-27", event:"胸部CT", result:"肺气肿、双肺间质性改变" }
+      ]
+    },
+    { id:"liver", name:"肝囊肿", start:"既往", dur:"长期", status:"稳定", tag:"t-blue", chips:["按时复查"],
+      summary:"良性，每年腹部B超随访。",
+      timeline: [
+        { date:"既往", event:"腹部B超", result:"肝囊肿，大小稳定" }
+      ]
+    },
+    { id:"stomach", name:"慢性胃炎", start:"既往", dur:"长期", status:"长期注意", tag:"t-blue", chips:["按时复查"],
+      summary:"双抗期间已配雷贝拉唑+替普瑞酮护胃；注意黑便等出血信号。",
+      timeline: [
+        { date:"既往", event:"胃镜", result:"慢性胃炎" }
+      ]
+    },
+    { id:"waist", name:"腰椎间盘突出", start:"既往", dur:"长期", status:"稳定", tag:"t-blue", chips:["完成治疗"],
+      summary:"稳定；术后恢复期不宜按摩正骨、弯腰搬重物、憋气用力。",
+      timeline: [
+        { date:"既往", event:"诊断", result:"腰椎间盘突出" }
+      ]
+    }
+  ],
+  surgeries: [
+    { name:"心脏支架植入（PCI）", date:"2026-09-20", hospital:"珲春市人民医院", doctor:"王玲玲", surgeon:"赵新欣", flag:"急性心梗", detail:"急性心梗急诊手术：回旋支100%闭塞，植入支架2个" },
+    { name:"心脏支架植入（PCI）", date:"2026-09-30", hospital:"珲春市人民医院", doctor:"王玲玲", surgeon:"赵新欣", detail:"右冠80%闭塞，植入支架1个；前降支70%狭窄暂不放支架" },
+    { name:"肠息肉切除（肠镜）", date:"2023年", hospital:"珲春市人民医院", detail:"切除10个肠息肉" },
+    { name:"肠息肉切除（肠镜）", date:"2025年", hospital:"珲春市人民医院", detail:"切除2个肠息肉" }
+  ],
+  medsIntro: "每天吃的药（13种）：",
+  meds: [
+    { name:"阿司匹林", freq:"每日1次，每次1片", use:"抗血小板" },
+    { name:"替格瑞洛", freq:"每日2次，每次1片", use:"抗血小板（至少12个月，不能自行停用）" },
+    { name:"瑞舒伐他汀", freq:"每晚1次，每次1片", use:"调脂稳斑" },
+    { name:"依折麦布", freq:"每日1次，每次1片", use:"辅助降脂" },
+    { name:"美托洛尔缓释片", freq:"每日1次", use:"控制心率 · 47.5mg" },
+    { name:"复方丹参滴丸", freq:"每日3次", use:"活血化瘀" },
+    { name:"雷贝拉唑", freq:"每日1次，每次1片", use:"护胃" },
+    { name:"替普瑞酮", freq:"每日3次，每次1片", use:"护胃" },
+    { name:"全再乐吸入剂", freq:"每日1次吸入", use:"肺气肿 · 氟替美维粉雾剂" },
+    { name:"盐酸倍他司汀片", freq:"每日3次", use:"改善头晕" },
+    { name:"维生素B1片", freq:"每日3次", use:"营养神经" },
+    { name:"维生素B12片", freq:"每日3次", use:"营养神经" },
+    { name:"塞来昔布胶囊", freq:"每日1粒", use:"止痛抗炎 · 0.2g" }
+  ],
+  annual: [
+    { name:"血压", freq:"每季自测", g:"heart", note:"家里量，记数；≥140/90 或头晕胸闷及时就诊" },
+    { name:"血常规", g:"heart", note:"每年1次 · 双抗期间盯有无贫血" },
+    { name:"血脂四项（LDL-C 目标 <1.8）", g:"heart", note:"每年1次 · 支架术后核心指标" },
+    { name:"肝肾功能 + 肌酸激酶", g:"heart", note:"每年1次 · 看他汀有没有副作用" },
+    { name:"糖化血红蛋白（HbA1c）", g:"endo", note:"每年1次 · 看血糖" },
+    { name:"尿常规", g:"other", note:"每年1次" },
+    { name:"心电图", g:"heart", note:"每年1次 · 有胸闷随时加做" },
+    { name:"腹部B超（肝胆脾肾）", g:"abd", note:"每年1次 · 肝囊肿看大小" },
+    { name:"胸部CT（肺结节随访）", g:"lung", note:"每年1次 · 对比结节变化" },
+    { name:"便潜血", g:"gi", note:"每年1次 · 双抗期间盯黑便" }
+  ],
+  checkup: [
+    { item:"抽血：血脂（LDL-C目标<1.8）+ 肝肾功 + 肌酸激酶 + 心电图", g:"heart", q:"2026Q4", post:"术后1个月", must:true, hot:true, note:"硬性节点 · 看血脂调没达标、他汀有没有副作用" },
+    { item:"心脏超声 + 血脂 + 肝肾功能", g:"heart", q:"2026Q4", post:"术后3个月", must:true, note:"硬性节点 · 心功能评估" },
+    { item:"肠镜 · 肠息肉随访", g:"gi", q:"2026Q4", hot:true, note:"2023年切10个、2025年切2个 · 本季度约上" },
+    { item:"胸部CT（肺结节随访对比）+ 全面复查", g:"lung", q:"2027Q1", post:"术后6个月", must:true, note:"硬性节点 · 对比结节变化" },
+    { item:"冠脉复查（造影/CTA遵医嘱）+ 颈部血管超声 + 评估替格瑞洛能否停用", g:"heart", q:"2027Q3", post:"术后1年", must:true, note:"硬性节点 · 看支架通不通" },
+    { item:"胃镜 · 慢性胃炎随访", g:"gi", q:"2028Q1", note:"2~3年1次 · 双抗期间盯黑便" }
+  ],
+  reportGroups: [
+    {
+      id:"heart", name:"心脏 · 冠脉",
+      items: [
+        { id:"ecg0920", date:"2026-09-20", name:"心电图", result:"窦性心律，ST压低，下壁/侧壁心肌损伤", mark:"异常" },
+        { id:"echo0927", date:"2026-09-27", name:"心脏超声", result:"左室收缩功能正常", mark:"正常" },
+        { id:"lipid0930", date:"2026-09-30", name:"血脂", result:"LDL-C 3.04 mmol/L（目标<1.8）", mark:"偏高" }
+      ]
+    },
+    {
+      id:"brain", name:"脑部 · 血管",
+      items: [
+        { id:"mri0920", date:"2026-09-20", name:"脑核磁", result:"未见异常", mark:"正常" },
+        { id:"ct1006", date:"2026-10-06", name:"脑CT", result:"未见异常", mark:"正常" },
+        { id:"bv10", date:"2026-10月", name:"脑血管检查", result:"未见异常", mark:"正常" },
+        { id:"carotid10", date:"2026-10月", name:"颈部血管超声", result:"小斑块，无明显狭窄", mark:"异常" }
+      ]
+    },
+    {
+      id:"lung", name:"肺 · 胸膜",
+      items: [
+        { id:"chest0927", date:"2026-09-27", name:"胸部CT", result:"肺气肿、双肺间质性改变、散在微结节最大7×5mm", mark:"异常" }
+      ]
+    }
+  ]
+},
+mom: {
+  name: "妈妈",
+  mods: [
+    { id:"basic", icon:"🪪", name:"基本档案" },
+    { id:"issues", icon:"⚠️", name:"病史" },
+    { id:"surgery", icon:"🏥", name:"手术史" },
+    { id:"meds", icon:"💊", name:"用药" },
+    { id:"checkup", icon:"📅", name:"复查计划" },
+    { id:"report", icon:"📎", name:"报告存档" }
+  ],
+  basic: '<div class="kv"><b>姓名：</b>陈世清</div><div class="kv"><b>性别：</b>女</div><div class="kv"><b>出生日期：</b>1969-03-29</div><div class="kv"><b>年龄：</b>57岁</div><div class="kv"><b>血型：</b>O型 · Rh阳性</div><div class="kv"><b>身高：</b>160cm</div><div class="kv"><b>体重：</b>62kg</div><div class="kv"><b>绝经：</b>是</div><div class="kv"><b>过敏史：</b><b style="color:#a32d2d">带颜色的药液过敏（如双黄连等）</b></div>',
+  diseases: [
+    { id:"bleed", name:"小肠间质瘤", start:"2026-08-18", dur:"本次", status:"术后恢复中", tag:"t-yellow", chips:["正在恢复","病理确诊：间质瘤·低危"], rg:"gi",
+      summary:"2026年8月起Hb从132 g/L持续下降至最低52 g/L，铁蛋白最低6.03 ng/mL。10月6日黑便、乏力加重入院；10月8日胃镜未见出血灶；10月12日全腹增强CT发现下腹部小肠占位约2.4cm；10月14日行小肠切除术（吉大三院，肖慧杰主刀）。<b style='color:#a32d2d'>10月19日病理确诊：胃肠道间质瘤（GIST）· 梭形细胞亚型 · 危险度分级低危</b>——两切端未见病变、脉管神经未累及、肠周淋巴结反应性增生，属切干净且预后较好的类型。<b>10-23 丁大勇建议：观察随访、暂不用药；前3年每6个月1次增强CT，之后每年1次，每半个月查一次血。</b>",
+      timeline: [
+        { date:"2026-08-18", event:"血常规", result:"Hb 132 g/L，MCV偏低" },
+        { date:"2026-09-05", event:"贫血发作", result:"Hb 72 g/L，开始静脉补铁" },
+        { date:"2026-09-05—10-03", event:"静脉补铁9针", result:"铁蛋白补足，Hb 72→75，不升" },
+        { date:"2026-09-15前后", event:"一次便后手纸带血", result:"大便潜血阴性" },
+        { date:"2026-09-21", event:"复查", result:"Hb 85 g/L，PLT 450，窦速126次/分" },
+        { date:"2026-10-06", event:"黑便、乏力加重", result:"珲春急诊入院，Hb 52 g/L" },
+        { date:"2026-10-07", event:"输血 + CT", result:"输血700mL，Hb 57；CT无肿瘤、无腹水" },
+        { date:"2026-10-08", event:"胃镜 + 转院", result:"胃镜正常，未见出血灶；转院长春" },
+        { date:"2026-10-09", event:"长春入院止血", result:"生长抑素 + 艾司奥美拉唑止血，Hb 80（浓缩）" },
+        { date:"2026-10-11", event:"仍有黑便 · 输血后", result:"Hb 71 g/L（稀释后真实水平）" },
+        { date:"2026-10-12", event:"全腹增强CT", result:"下腹部小肠占位约2.4cm，增强不均匀，诊断意见：考虑肿瘤性病变" },
+        { date:"2026-10-14", event:"小肠切除手术", result:"吉大三院，肖慧杰主刀；切除肿物3.2×2.4×2.3cm" },
+        { date:"2026-10-19", event:"<b>病理报告（确诊）</b>", result:"胃肠道间质瘤（GIST），梭形细胞亚型，<b style='color:#a32d2d'>危险度低危</b>；CD117(+)、Dog-1(+)、Ki67约2%；两切端阴性，肠周淋巴结反应性增生（5枚）" },
+        { date:"2026-10-23", event:"丁大勇医生随访建议（吉大三院）", result:"间质瘤有复发可能，建议<b>观察随访、暂不用药</b>；<b style='color:#a32d2d'>前3年每6个月1次增强CT，之后每年1次</b>；每半个月查一次血" }
+      ],
+      meds: [
+        { name:"生长抑素", freq:"静脉", use:"止血" },
+        { name:"艾司奥美拉唑钠", freq:"40mg 每日2次 静滴", use:"抑酸" },
+        { name:"云南白药粉", freq:"每日3次 口服", use:"止血" },
+        { name:"康复新液", freq:"10mL 每日3次 口服", use:"黏膜修复" },
+        { name:"葡萄糖酸钙", freq:"静脉", use:"补钙" },
+        { name:"红细胞悬液", freq:"共约700mL", use:"输血" }
+      ],
+      exams: [
+        { name:"血红蛋白", date:"2026-08→10月", result:"132 → 72 → 85 → 71 → 52（最低）g/L" },
+        { name:"铁蛋白", date:"最低值", result:"6.03 ng/mL" },
+        { name:"MCV", date:"变化", result:"83.7 → 95.8 fL" },
+        { name:"大便潜血", date:"2026-09-15前后", result:"阴性" },
+        { name:"心电图", date:"2026-09-21", result:"窦性心动过速126次/分" },
+        { name:"胃镜", date:"2026-10-08", result:"正常，未见出血灶" },
+        { name:"全腹CT", date:"2026-10-07", result:"无肿瘤、无腹水" },
+        { name:"全腹增强CT", date:"2026-10-12", result:"下腹部小肠占位约2.4cm，增强不均匀；考虑肿瘤性病变" },
+        { name:"<b>病理（小肠肿物）</b>", date:"2026-10-19", result:"胃肠道间质瘤，梭形细胞亚型，低危；CD117(+)/Dog-1(+)，Ki67约2%；两切端阴性，淋巴结反应性增生" }
+      ]
+    },
+    { id:"breast", name:"乳腺结节", start:"2026-10-23", dur:"本次", status:"待微创手术", tag:"t-yellow", chips:["90%良性","待手术"], rg:"breast",
+      summary:"2026-10-23吉大中日联谊医院乳腺彩超：右乳2枚低回声结节（12点 0.74×0.33cm，BI-RADS 4a；2点 1.36×0.68cm，BI-RADS 3），左乳未见占位，双侧腋窝淋巴结不大。<b style='color:#a32d2d'>孙亮医生：90%良性，但一定要取出来做病理</b>；小肠手术还没恢复，先1~3个月复查彩超看是否变大，再门诊微创取出（当天取当天走）。",
+      timeline: [
+        { date:"2026-10-23", event:"乳腺及淋巴结彩超（吉大中日联谊医院）", result:"右乳12点（距乳头约2.6cm）低回声0.74×0.33cm，边界尚清，BI-RADS 4a；右乳2点（距乳头约2.1cm）低回声1.36×0.68cm，形态欠规则、边界欠清，BI-RADS 3；左乳未见占位；双腋窝淋巴结不大" },
+        { date:"2026-10-23", event:"孙亮医生建议", result:"90%是良性，一定要取出来，当天取当天走；<b style='color:#a32d2d'>现小肠手术未恢复，1~3个月复查彩超看是否变大</b>，之后门诊微创取出再做病理" }
+      ],
+      exams: [
+        { name:"乳腺彩超", date:"2026-10-23", result:"右乳12点 0.74×0.33cm（BI-RADS 4a）；右乳2点 1.36×0.68cm（BI-RADS 3）；双腋窝淋巴结未见异常" }
+      ]
+    },
+    { id:"dm", name:"2型糖尿病", start:"2019年", dur:"7年", status:"长期用药", tag:"t-yellow", chips:["正在治疗","按时复查"], rg:"endo", ch:1,
+      summary:"2019年确诊，胰岛素+口服药控制。",
+      timeline: [
+        { date:"2019年", event:"确诊", result:"开始胰岛素治疗" }
+      ],
+      meds: [
+        { name:"胰岛素", freq:"早22单位、晚22单位", use:"降糖" },
+        { name:"二甲双胍缓释片", freq:"早、晚餐前各1片", use:"降糖" },
+        { name:"磷酸西格列汀片", freq:"晚餐前1片", use:"降糖" }
+      ]
+    },
+    { id:"hbp", name:"高血压", start:"2019年", dur:"7年", status:"长期控制", tag:"t-yellow", chips:["正在治疗","按时复查"], rg:"heart", ch:1,
+      summary:"长期口服氨氯地平+厄贝沙坦。",
+      timeline: [
+        { date:"2019年", event:"确诊", result:"开始降压治疗" }
+      ],
+      meds: [
+        { name:"苯磺酸氨氯地平", freq:"早餐前1片", use:"降压" },
+        { name:"厄贝沙坦", freq:"早餐前1片", use:"降压" }
+      ]
+    },
+    { id:"ci", name:"腔梗史", start:"2016年", dur:"10年", status:"稳定 · 未用药", tag:"t-blue", chips:["按时复查","未用药"], rg:"brain",
+      summary:"2016年腔梗，当时长期阿司匹林二级预防；<b>目前稳定、未服药</b>。本次消化道出血后阿司匹林是否恢复，需医生权衡。",
+      timeline: [
+        { date:"2016年", event:"腔梗", result:"具体经过待补" },
+        { date:"2026-10月", event:"消化道出血后", result:"阿司匹林是否恢复待医生定" }
+      ],
+      meds: [
+        { name:"阿司匹林", freq:"每日1次（剂量待补）", use:"抗血小板二级预防（出血后暂停，是否恢复听医生）" }
+      ]
+    },
+    { id:"thyroid", name:"甲状腺增大", start:"2026-10月", dur:"本次", status:"待查", tag:"t-yellow", chips:["待查"], rg:"thyroid",
+      summary:"住院CT发现甲状腺体积增大，待超声+甲功进一步检查。",
+      timeline: [
+        { date:"2026-10月", event:"住院CT", result:"甲状腺体积增大" }
+      ]
+    },
+    { id:"cyst", name:"肝肾囊肿", start:"2026-10月", dur:"随访中", status:"稳定", tag:"t-blue", chips:["按时复查"], rg:"abd",
+      summary:"2026-10-12全腹增强CT：肝多发囊肿较大者约2.1cm，双肾囊肿；右肾钙化灶。胰头部脂肪浸润。均良性可能，年度B超随访。",
+      timeline: [
+        { date:"2026-10月", event:"住院CT", result:"肝囊肿约4cm · 右肾囊肿1.2cm · 右肾钙化灶" },
+        { date:"2026-10-12", event:"全腹增强CT复查", result:"肝多发囊肿，较大者约2.1cm；双肾囊肿；右肾钙化灶；胰头部脂肪浸润" }
+      ]
+    },
+    { id:"nodule", name:"肺结节", start:"2026-10月", dur:"随访中", status:"年度复查", tag:"t-blue", chips:["按时复查"], rg:"lung",
+      summary:"CT示双肺微小结节最大5mm，良性可能，年度胸部CT复查。",
+      timeline: [
+        { date:"2026-10月", event:"胸部CT", result:"双肺微小结节最大5mm；双侧胸膜增厚（陈旧性）" }
+      ]
+    }
+  ],
+  surgeries: [
+    { name:"小肠切除", date:"2026-10-14", hospital:"吉林大学中日联谊医院（吉大三院）", doctor:"肖慧杰", surgeon:"肖慧杰", detail:"因下腹部小肠占位（约2.4cm）行小肠切除术", note:"<b style='color:#1c7c43'>病理已出：胃肠道间质瘤·低危</b> · 10-23丁大勇：观察随访暂不用药，按增强CT规律复查" },
+    { name:"子宫次全切", date:"2019年", hospital:"珲春市人民医院", doctor:"赵坤", detail:"因子宫肌瘤+月经过多行子宫次全切，保留宫颈", note:"保留宫颈需定期TCT/HPV筛查（见复查计划）；2026-09筛查报告待确认" }
+  ],
+  medsIntro: "长期用药（不能自行停用）：",
+  meds: [
+    { name:"胰岛素", freq:"早22单位、晚22单位", use:"降糖" },
+    { name:"二甲双胍缓释片", freq:"早、晚餐前各1片", use:"降糖" },
+    { name:"磷酸西格列汀片", freq:"晚餐前1片", use:"降糖" },
+    { name:"苯磺酸氨氯地平", freq:"早餐前1片", use:"降压" },
+    { name:"厄贝沙坦", freq:"早餐前1片", use:"降压" },
+    { name:"阿司匹林", freq:"每日1次（剂量待补）", use:"腔梗二级预防（出血后是否恢复听医生）" }
+  ],
+  annual: [
+    { name:"血压", freq:"每季自测", g:"heart", note:"家里量，记数；≥140/90 或头晕及时就诊" },
+    { name:"血常规", g:"gi", note:"每年1次 · <b style='color:#a32d2d'>丁大勇：术后前3年每半个月查1次血红蛋白</b>" },
+    { name:"糖化血红蛋白（HbA1c）", g:"endo", note:"每年1次 · 看血糖控制；贫血会让结果偏低，跟医生说明" },
+    { name:"肝肾功能", g:"other", note:"每年1次 · 长期用药（降糖/降压）" },
+    { name:"尿常规", g:"other", note:"每年1次" },
+    { name:"腹部B超（肝胆脾肾）", g:"abd", note:"每年1次 · 肝囊肿、右肾囊肿看大小变化" },
+    { name:"胸部CT（肺微小结节随访）", g:"lung", note:"每年1次 · 5mm 良性可能，年度对比" },
+    { name:"甲状腺彩超 + 甲功", g:"thyroid", note:"每年1次 · CT示甲状腺体积增大" },
+    { name:"乳腺彩超", g:"breast", note:"每年1次 · 2026年末先复查对比大小，之后按孙亮医生安排" },
+    { name:"便潜血", g:"gi", note:"每年1次 · 有消化道出血史，必查" }
+  ],
+  checkup: [
+    { item:"乳腺彩超（对比两枚结节大小）", g:"breast", dis:"breast", q:"2026Q4", hot:true, note:"10-23 孙亮：小肠恢复后1~3个月复查 · 看有没有变大" },
+    { item:"抽血：血红蛋白 · 每半月1次", g:"gi", dis:"bleed", q:"2026Q4", ry:1, hot:true, note:"10-23 丁大勇建议 · <b style='color:#a32d2d'>全年每半个月1次</b>，长期坚持监测血象" },
+    { item:"腹部增强CT（GIST随访）", g:"gi", dis:"bleed", q:"2027Q2", post:"术后6个月", note:"10-23 丁大勇：观察随访、暂不用药，有复发可能 · <b style='color:#a32d2d'>前3年每6个月1次</b>" },
+    { item:"乳腺微创手术 + 病理", g:"breast", dis:"breast", q:"2027Q2", note:"孙亮：90%良性也要取出来 · 门诊微创，当天取当天走 · 彩超复查后约时间" },
+    { item:"腹部增强CT（GIST随访）", g:"gi", dis:"bleed", q:"2027Q4", post:"术后1年", note:"前3年每6个月1次 · 第2次" },
+
+    { item:"腹部增强CT（GIST随访）", g:"gi", dis:"bleed", q:"2028Q2", post:"术后18个月", note:"前3年每6个月1次 · 第3次" },
+    { item:"腹部增强CT（GIST随访）", g:"gi", dis:"bleed", q:"2028Q4", post:"术后2年", note:"前3年每6个月1次 · 第4次" },
+    { item:"腹部增强CT（GIST随访）", g:"gi", dis:"bleed", q:"2029Q2", post:"术后2年半", note:"前3年每6个月1次 · 第5次" },
+    { item:"腹部增强CT（GIST随访）", g:"gi", dis:"bleed", q:"2029Q4", post:"术后3年", note:"前3年最后1次 · 之后改为每年1次" },
+    { item:"腹部增强CT（GIST随访·每年）", g:"gi", dis:"bleed", q:"2030Q1", note:"3年后改为每年1次" },
+  ],
+  reportGroups: [
+    {
+      id:"gi", name:"消化道 · 胃肠",
+      items: [
+        { id:"path1019", date:"2026-10-19", name:"病理报告（小肠肿物）", result:"胃肠道间质瘤（GIST）· 梭形细胞亚型 · 危险度低危（3.2×2.4×2.3cm）；CD117(+)、Dog-1(+)、Ki67约2%；两切端阴性，肠周淋巴结反应性增生（5枚）", mark:"确诊" },
+        { id:"ct1014", date:"2026-10-14", name:"小肠切除手术", result:"吉大三院，肖慧杰主刀；切下肠管一段长12cm，肿物位于粘膜层至浆膜下", mark:"手术" },
+        { id:"ct1012", date:"2026-10-12", name:"全腹部CT平扫+增强[薄层扫描]", result:"下腹部小肠占位约2.4cm，考虑肿瘤性病变", mark:"异常" },
+        { id:"hb1011", date:"2026-10-11", name:"血常规", result:"Hb 71 g/L", mark:"偏低" },
+        { id:"edg1008", date:"2026-10-08", name:"胃镜", result:"未见出血灶", mark:"正常" },
+        { id:"ct1007", date:"2026-10-07", name:"全腹CT（平扫）", result:"无肿瘤、无腹水", mark:"正常" },
+        { id:"hb0921", date:"2026-09-21", name:"血常规 + 心电图", result:"Hb 85，PLT 450；窦速126次/分", mark:"异常" },
+        { id:"hb0905", date:"2026-09-05", name:"血常规", result:"Hb 72 g/L", mark:"偏低" },
+        { id:"stool0915", date:"2026-09-15前后", name:"大便潜血", result:"阴性", mark:"正常" },
+        { id:"hb0818", date:"2026-08-18", name:"血常规", result:"Hb 132 g/L，MCV偏低", mark:"异常" },
+        { id:"ferritin", date:"2026-09-05", name:"铁蛋白", result:"6.03 ng/mL", mark:"极低" }
+      ]
+    },
+    {
+      id:"abd", name:"肝胆胰肾",
+      items: [
+        { id:"cyst1012", date:"2026-10-12", name:"全腹增强CT（肝胆胰肾）", result:"肝囊肿2.1cm，双肾囊肿，胰头脂肪浸润", mark:"良性" },
+        { id:"cyst1007", date:"2026-10月", name:"住院CT（肝胆胰肾）", result:"肝囊肿约4cm，右肾囊肿1.2cm + 钙化灶", mark:"良性" }
+      ]
+    },
+    {
+      id:"thyroid", name:"甲状腺",
+      items: [
+        { id:"thy1007", date:"2026-10月", name:"住院CT（甲状腺）", result:"甲状腺体积增大，待超声+甲功", mark:"待查" }
+      ]
+    },
+    {
+      id:"lung", name:"肺 · 胸膜",
+      items: [
+        { id:"lung1007", date:"2026-10月", name:"胸部CT", result:"双肺微结节最大5mm；双侧胸膜增厚（陈旧性）", mark:"随访" }
+      ]
+    },
+    {
+      id:"breast", name:"乳腺",
+      items: [
+        { id:"us1023", date:"2026-10-23", name:"乳腺及淋巴结彩超（吉大中日联谊医院）检查号2007002815", result:"右乳12点低回声0.74×0.33cm，边界尚清，BI-RADS 4a；右乳2点低回声1.36×0.68cm，形态欠规则，BI-RADS 3；左乳未见明显占位；双侧腋窝未见异常肿大淋巴结", mark:"4a类" }
+      ]
+    },
+    {
+      id:"gyne", name:"妇科",
+      items: [
+        { id:"uter1012", date:"2026-10-12", name:"全腹CT（子宫）", result:"子宫体积减小，术后改变", mark:"术后" },
+        { id:"tct0923", date:"2026-09", name:"宫颈癌筛查", result:"报告待确认", mark:"待查" }
+      ]
+    }
+  ]
+}
+};
+
+let curPerson = "dad", curMod = null, curDisease = null, curReportGroup = null;
+
+const PLAN_GROUPS = [
+  { id:"heart", name:"心脏 · 冠脉", icon:"🫀" },
+  { id:"brain", name:"脑部 · 血管", icon:"🧠" },
+  { id:"lung", name:"肺 · 胸膜", icon:"🫁" },
+  { id:"gi", name:"消化道 · 胃肠", icon:"🍽️" },
+  { id:"abd", name:"肝胆胰肾", icon:"🩻" },
+  { id:"blood", name:"血液 · 贫血", icon:"🩸" },
+  { id:"endo", name:"内分泌 · 代谢", icon:"⚖️" },
+  { id:"thyroid", name:"甲状腺", icon:"🦋" },
+  { id:"breast", name:"乳腺", icon:"🎀" },
+  { id:"gyne", name:"妇科", icon:"🌸" },
+  { id:"other", name:"其他", icon:"📌" }
+];
+const QUARTERS = (function () {
+  const cn = ["一", "二", "三", "四"], arr = [];
+  for (let y = 2026; y <= 2030; y++) {
+    for (let q = 1; q <= 4; q++) {
+      if (y === 2026 && q < 3) continue;
+      if (y === 2030 && q > 1) break;
+      arr.push({ id: y + "Q" + q, name: y + "年 第" + cn[q - 1] + "季度", short: y + " Q" + q, sub: (q * 3 - 2) + "–" + (q * 3) + "月" });
+    }
+  }
+  return arr;
+})();
+const PLAN_LAST_Y = 2030;
+function curQId() { const d = new Date(); return d.getFullYear() + "Q" + (Math.floor(d.getMonth() / 3) + 1); }
+function qOf(p) { return QUARTERS.find(x => x.id === (p.q || "tbd")) || QUARTERS[0]; }
+/* ry:1 = 从该项所在年份起，每年第一季度重复一次，直到 2030Q1 */
+function expandPlan(list) {
+  const out = [];
+  (list || []).forEach(function (p) {
+    if (!p.ry) { out.push(p); return; }
+    const y0 = parseInt(String(p.q).slice(0, 4), 10) || 2027;
+    for (let y = y0; y <= PLAN_LAST_Y; y++) {
+      out.push(Object.assign({}, p, { q: y === y0 ? p.q : y + "Q1", yearly: true }));
+    }
+  });
+  return out;
+}
+
+const A_OPEN = {};
+function toggleAnnual() { A_OPEN[curPerson] = !A_OPEN[curPerson]; render(); }
+function annualHtml(p) {
+  const a = p.annual || [];
+  if (!a.length) return "";
+  const rows = a.map(function (it) {
+    const ico = (PLAN_GROUPS.find(x => x.id === (it.g || "other")) || { icon: "📌" }).icon;
+    const f = it.freq || "每年";
+    const fc = f === "每年" ? "" : " hot";
+    const note = it.note ? '<div class="an-note">' + it.note + '</div>' : '';
+    return '<div class="an-item"><span class="pg-icon">' + ico + '</span><span class="an-name">' + it.name + '</span><span class="an-freq' + fc + '">' + f + '</span>' + note + '</div>';
+  }).join("");
+  const open = !!A_OPEN[curPerson];
+  return '<div class="annual"><div class="an-head" onclick="toggleAnnual()"><span class="pg-caret">' + (open ? '▾' : '▸') + '</span><span class="pg-icon">🗓</span>每年体检必做<span class="an-tip">' + a.length + ' 项 · 点开看</span></div>' +
+    '<div class="an-body" style="display:' + (open ? 'block' : 'none') + '">' + rows + '</div></div>';
+}
+function planHtml(list, noGroup) {
+  const splitItem = s => {
+    const m = String(s).match(/^(.+?)([（(].+)$/);
+    if (m) return { main: m[1], sub: m[2] };
+    const n = String(s).match(/^(.+?)( ?[＋+].+)$/);
+    if (n) return { main: n[1], sub: n[2] };
+    return { main: s, sub: '' };
+  };
+  const render = p => {
+    const q = qOf(p);
+    let cls = "";
+    if (p.hot) cls = "hot";
+    else if (q.id === curQId()) cls = "soon";
+    const ico = (PLAN_GROUPS.find(x => x.id === (p.g || "other")) || {icon:"📌"}).icon;
+    const must = p.must ? '<span class="p-must">必查</span>' : '';
+    const right = p.post
+      ? '<div class="p-day">' + p.post + '</div><div class="p-dt">' + q.short + '</div>'
+      : '<div class="p-day">' + q.short + '</div><div class="p-dt">' + q.sub + '</div>';
+    const ti = splitItem(p.item);
+    const subHtml = ti.sub ? '<div class="p-sub">' + ti.sub + '</div>' : '';
+    return '<div class="plan-item ' + cls + '"><div><div class="p-title">' + ico + ' ' + ti.main + must + '</div>' + subHtml + '<div class="p-note">' + p.note + '</div></div><div class="p-date">' + right + '</div></div>';
+  };
+  if (!list.length) return '<p class="none">暂无安排</p>';
+  if (noGroup) {
+    const seen = {}, out = [];
+    list.forEach(function (p) {
+      if (seen[p.item]) { seen[p.item]._n++; return; }
+      const c = Object.assign({}, p); c._n = 1; seen[p.item] = c; out.push(c);
+    });
+    return out.map(function (p) {
+      const h = render(p);
+      return p._n > 1 ? h.replace('<div class="p-note">', '<div class="p-note"><span class="p-cnt">共 ' + p._n + ' 次</span>') : h;
+    }).join("");
+  }
+  const exp = expandPlan(list);
+  const used = QUARTERS.filter(x => x.id >= curQId());
+  const blocks = used.map(q => {
+    const sub = exp.filter(p => (p.q || "tbd") === q.id);
+    const now = q.id === curQId() ? '<span class="pg-now">本季度</span>' : '';
+    const open = !!Q_OPEN[q.id];
+    const cnt = sub.length ? '<span class="pg-count">' + sub.length + ' 项</span>' : '<span class="pg-empty">无安排</span>';
+    const inner = sub.length ? sub.map(render).join("") : '<p class="none">本季度没有固定安排 · 年度项目见上方清单</p>';
+    return '<div class="pgroup"><div class="pg-title" onclick="toggleQ(\'' + q.id + '\')"><span class="pg-caret">' + (open ? '▾' : '▸') + '</span><span class="pg-icon">📅</span>' + q.name + now + cnt + '</div><div class="pg-body" style="display:' + (open ? 'block' : 'none') + '">' + inner + '</div></div>';
+  }).join("");
+  return blocks + '<p class="plan-tip">点季度标题展开 · 每年固定要做的在上方「每年体检必做」，这里只列有明确时间点的项目。</p>';
+}
+const Q_OPEN = {};
+function toggleQ(id) { Q_OPEN[id] = !Q_OPEN[id]; render(); }
+
+function disKey(s) {
+  if (!s || s === "既往") return "0000-00-00";
+  const m = String(s).match(/^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/);
+  return m ? m[1] + "-" + (m[2] || "00") + "-" + (m[3] || "00") : "0000-00-00";
+}
+function issuesHtml(p) {
+  const yr = s => { if (!s || s === "既往" || s === "待补充") return s || "—"; const m = String(s).match(/^(\d{4})/); return m ? m[1] + "年" : s; };
+  const row = d => {
+    const link = d.rg
+      ? '<a onclick="event.stopPropagation();openDiseaseReport(\'' + d.id + '\',\'' + d.rg + '\')" title="跳转到该病的报告存档">' + d.name + '</a>'
+      : '<a onclick="event.stopPropagation();openDisease(\'' + d.id + '\')">' + d.name + '</a>';
+    const onMeds = d.meds && d.meds.length && d.status.indexOf("未用药") < 0;
+    const tag = onMeds
+      ? '<span class="tag ' + d.tag + ' t-go" onclick="event.stopPropagation();openMod(\'meds\')" title="点此查看用药清单">' + d.status + ' →</span>'
+      : '<span class="tag ' + d.tag + '">' + d.status + '</span>';
+    return '<tr class="click" onclick="openDisease(\'' + d.id + '\')"><td class="c-main">' + link + '</td><td data-f="起病">' + yr(d.start) + '</td><td data-f="时长">' + d.dur + '</td><td data-f="状态">' + tag + '</td></tr>';
+  };
+  const tbl = list => '<table class="k iss"><tr class="k-head"><th>疾病</th><th>起病年份</th><th>时长/状态</th><th>当前状态</th></tr>' +
+    [...list].sort((a,b) => disKey(a.start).localeCompare(disKey(b.start))).map(row).join("") + '</table>';
+  const chr = p.diseases.filter(d => d.ch);
+  const oth = p.diseases.filter(d => !d.ch);
+  return '<div class="g-h"><span class="pg-icon">💊</span>慢性病<span class="pg-count">' + chr.length + ' 种</span></div>' + tbl(chr) +
+    '<div class="g-h"><span class="pg-icon">🔍</span>其他病史<span class="pg-count">' + oth.length + ' 种</span></div>' + tbl(oth) +
+    '<p class="plan-tip">点疾病名看报告，点行看完整记录。</p>';
+}
+
+function medsHtml(p) {
+  const rows = p.meds.map(m => '<tr><td class="c-main">' + m.name + '</td><td data-f="用法">' + m.freq + '</td><td data-f="作用">' + m.use + '</td></tr>').join("");
+  const extra = p.medsIntro ? '<p style="font-size:14px;color:#5b6b7c;margin-bottom:8px">' + p.medsIntro + '</p>' : '';
+  const hosp = p.medsHospital ? '<p style="font-size:14px;color:#a32d2d;margin-top:14px">' + p.medsHospital + '</p>' : '';
+  return extra + '<table class="k meds"><tr class="k-head"><th>名称</th><th>频次</th><th>用途</th></tr>' + rows + '</table>' + hosp;
+}
+
+function chipCls(t) {
+  if (t === "完成治疗") return "c-done";
+  if (t === "正在治疗") return "c-active";
+  if (t === "按时复查") return "c-check";
+  return "c-gray";
+}
+function diseaseDetail(d, p) {
+  const chips = (d.chips || []).map(c => '<span class="chip ' + chipCls(c) + '">' + c + '</span>').join("");
+  const chipsH = chips ? '<div class="chips">' + chips + '</div>' : '';
+  const NONE = '<p class="none">无（待补充）</p>';
+  const tl = '<h3>时间线</h3>' + (d.timeline ? '<table class="k tl"><tr class="k-head"><th>时间 · 事件</th><th>结果/数据</th></tr>' + d.timeline.map(t => '<tr><td class="c-main"><div class="tldate">' + t.date + '</div><div class="tlevent">' + t.event + '</div></td><td data-f="结果">' + t.result + '</td></tr>').join("") + '</table>' : NONE);
+  const course = '<h3>治疗经过</h3>' + (d.summary ? '<p style="font-size:14.5px;color:#44586c;margin-bottom:10px">' + d.summary + '</p>' : NONE);
+  const meds = '<h3>用药情况</h3>' + (d.meds ? '<table class="k meds"><tr class="k-head"><th>名称</th><th>频次</th><th>用途</th></tr>' + d.meds.map(m => '<tr><td class="c-main">' + m.name + '</td><td data-f="用法">' + m.freq + '</td><td data-f="作用">' + m.use + '</td></tr>').join("") + '</table>' : NONE);
+  const exams = '<h3>检查结果</h3>' + (d.exams ? '<table class="k ex"><tr class="k-head"><th>检查</th><th>日期</th><th>结果</th></tr>' + d.exams.map(e => '<tr><td class="c-main">' + e.name + '</td><td data-f="日期">' + e.date + '</td><td data-f="结果">' + e.result + '</td></tr>').join("") + '</table>' : NONE);
+  const ck = (p.checkup || []).filter(c => c.dis === d.id);
+  const ckh = ck.length ? '<h3>复查安排</h3>' + planHtml(ck, true) : '';
+  const rg = (p.reportGroups || []).find(g => g.id === d.rg);
+  const rgh = rg ? '<div class="d-rg"><button class="btn" onclick="openMod(\'report\');curReportGroup=\'' + rg.id + '\';render();">📎 查看「' + rg.name + '」报告存档</button></div>' : '';
+  return '<button class="back" onclick="backToList()">← 返回病史</button>' +
+    '<div class="d-title">' + d.name + '<span class="tag ' + d.tag + '">' + d.status + '</span></div>' +
+    chipsH + tl + course + meds + exams + ckh + rgh;
+}
+
+function surgeryHtml(p) {
+  /* 日期倒序：最近的排最前。支持 2026-09-20 / 2023年 / 待补充 */
+  const skey = d => { const m = String(d || "").match(/(\d{4})\D*(\d{1,2})?\D*(\d{1,2})?/); if (!m) return -1;
+    return (+m[1]) * 10000 + (m[2] ? +m[2] : 0) * 100 + (m[3] ? +m[3] : 0); };
+  const list = (p.surgeries || []).slice().sort(function (a, b) { return skey(b.date) - skey(a.date); });
+  const rows = list.map(s =>
+    (function(){ const dl=[]; if(s.doctor) dl.push('主治：'+s.doctor); if(s.surgeon) dl.push('主刀：'+s.surgeon); const dh = dl.length ? '<br><span style="font-size:12px;color:#6f7f90">' + dl.join(' · ') + '</span>' : '';
+      const fl = s.flag ? ' <span class="tag t-red sflag">' + s.flag + '</span>' : '';
+      return '<tr' + (s.flag ? ' class="r-key"' : '') + '><td class="c-main"><b>' + s.name + '</b>' + fl + '</td><td data-f="日期">' + s.date + '</td><td data-f="医院 · 医生">' + (s.hospital || '—') + dh + '</td><td data-f="经过/结果">' + s.detail + '</td></tr>'; })()
+  ).join("");
+  return '<table class="k surg"><tr class="k-head"><th>手术</th><th>日期</th><th>医院 · 医生</th><th>经过/结果</th></tr>' + rows + '</table>';
+}
+
+function openReportGroup(id) { curReportGroup = id; render(); }
+function backReport() { curReportGroup = null; render(); }
+function reportHtml(p) {
+  const groups = p.reportGroups || [];
+  const markCls = m => {
+    if (/高|↑|超标|未达标|偏高/.test(m)) return "high";
+    if (/低|↓|极低|偏低/.test(m)) return "low";
+    if (/正常|良性/.test(m)) return "ok";
+    if (/异常|小斑块|随访|待查|术后/.test(m)) return "warn";
+    if (/手术|病理|确诊/.test(m)) return "op";
+    return "gray";
+  };
+  if (curReportGroup) {
+    const g = groups.find(x => x.id === curReportGroup);
+    if (!g) { curReportGroup = null; return reportHtml(p); }
+    const items = [...g.items].sort((a,b) => String(b.date).localeCompare(String(a.date))).map(it => {
+      const mcls = markCls(it.mark);
+      return '<tr><td class="c-date">' + it.date + '</td><td class="c-main">' + it.name + '</td><td data-f="结果">' + it.result + '</td><td data-f="标记"><span class="r-mark ' + mcls + '">' + it.mark + '</span></td></tr>';
+    }).join("");
+    return '<button class="back" onclick="backReport()">← 返回报告分类</button>' +
+      '<div class="d-title"><span class="pg-icon">' + ((PLAN_GROUPS.find(x => g.name.includes(x.name.split('·')[0].trim())) || {icon:'📎'}).icon) + '</span>' + g.name + '</div>' +
+      '<table class="k report"><tr class="k-head"><th>日期</th><th>报告</th><th>结果/数值</th><th>标记</th></tr>' + items + '</table>' +
+      '<p style="font-size:13px;color:#8195a8;margin-top:8px">按时间倒序 · 结果列直接写关键数值和异常方向。</p>';
+  }
+  const cards = groups.map(g => {
+    const ds = g.items.map(i => String(i.date)).sort().reverse();
+    const ico = (PLAN_GROUPS.find(x => g.name.includes(x.name.split('·')[0].trim())) || {icon:'📎'}).icon;
+    return '<div class="rcard" onclick="openReportGroup(\'' + g.id + '\')"><b><span class="pg-icon">' + ico + '</span>' + g.name + '</b><span>' + g.items.length + ' 份 · 最新 ' + (ds[0] || '—') + '</span></div>';
+  }).join("");
+  return '<div class="rcards">' + cards + '</div><p style="font-size:13px;color:#8195a8;margin-top:8px">按病症分类 · 点分类看该病所有报告及结果。</p>';
+}
+
+function symHtml(p) {
+  const g = p.symptoms || [];
+  if (!g.length) return '<p class="none">症状待补充。</p>';
+  return g.map(function (x) {
+    return '<div class="g-h"><span class="pg-icon">' + x.icon + '</span>' + x.t + '<span class="pg-count">' + x.items.length + ' 条</span></div>' +
+      x.items.map(i => '<div class="sym-li">' + i + '</div>').join("");
+  }).join("") + '<p class="plan-tip">胸痛持续不缓解、呼吸困难、晕厥 —— 立即打120。</p>';
+}
+
+function render() {
+  const p = DATA[curPerson];
+  document.getElementById("tab-dad").className = "tab" + (curPerson === "dad" ? " active" : "");
+  document.getElementById("tab-mom").className = "tab" + (curPerson === "mom" ? " active" : "");
+  if (!curMod) curMod = "basic";
+  const nav = p.mods.map(m =>
+    '<div class="nav-item' + (m.id === curMod ? ' active' : '') + '" onclick="openMod(\'' + m.id + '\')"><span class="n-ico">' + m.icon + '</span><span class="n-name">' + m.name + '</span></div>'
+  ).join("");
+  if (!p.mods.some(m => m.id === curMod)) curMod = p.mods[0].id;
+  let body = "";
+  if (curMod === "issues") body = curDisease ? diseaseDetail(p.diseases.find(d => d.id === curDisease) || p.diseases[0], p) : issuesHtml(p);
+  else if (curMod === "sym") body = symHtml(p);
+  else if (curMod === "surgery") body = surgeryHtml(p);
+  else if (curMod === "meds") body = medsHtml(p);
+  else if (curMod === "checkup") body = annualHtml(p) + planHtml(p.checkup);
+  else if (curMod === "report") body = reportHtml(p);
+  else body = p[curMod];
+  const m0 = p.mods.find(m => m.id === curMod) || {};
+  const title = (curMod === "issues" && curDisease) ? "病史 · 详情" : m0.name;
+  document.getElementById("main").innerHTML =
+    '<div class="workbench"><div class="sidenav">' + nav + '</div><div class="detail-pane"><div class="detail"><h2>' + title + '</h2>' + body + '</div></div></div>';
+  saveState();
+}
+function saveState() {
+  const ex = [];
+  if (curDisease) ex.push(curDisease);
+  if (curMod === "report" && curReportGroup) ex.push("g:" + curReportGroup);
+  const h = "#" + [curPerson, curMod].concat(ex).join("/");
+  try { if (location.hash !== h) history.replaceState(null, "", h); }
+  catch (e) { try { location.hash = h.slice(1); } catch (e2) {} }
+}
+function initState() {
+  const parts = (location.hash || "").replace(/^#/, "").split("/").filter(Boolean);
+  if (parts[0] && DATA[parts[0]]) curPerson = parts[0];
+  if (parts[1] && DATA[curPerson].mods.some(m => m.id === parts[1])) curMod = parts[1];
+  parts.slice(2).forEach(x => {
+    if (x.indexOf("g:") === 0) curReportGroup = x.slice(2);
+    else if (DATA[curPerson].diseases.some(d => d.id === x)) curDisease = x;
+  });
+}
+function showPerson(k) { curPerson = k; curMod = "basic"; curDisease = null; curReportGroup = null; render(); }
+if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("hashchange", function () { initState(); render(); });
+
+/* ---- 视图切换：卡片 / 表格 ---- */
+const VIEW_KEY = "bama_view_mode";
+let curView = "table";
+function applyView(v) {
+  curView = (v === "card") ? "card" : "table";
+  try {
+    const b = document.body;
+    if (b && b.classList) {
+      b.classList.remove("view-card", "view-table");
+      b.classList.add("view-" + curView);
+    }
+  } catch (e) {}
+  updViewBtn();
+}
+function setView(v) {
+  applyView(v);
+  try { localStorage.setItem(VIEW_KEY, curView); } catch (e) {}
+}
+function toggleView() { setView(curView === "card" ? "table" : "card"); }
+function updViewBtn() {
+  const b = document.getElementById("vmbtn");
+  if (!b) return;
+  const card = curView === "card";
+  b.innerHTML = (card ? "▦ " : "▤ ") + '<span id="vm-txt">' + (card ? "卡片" : "表格") + '</span>';
+}
+function initView() {
+  let v = null;
+  try { v = localStorage.getItem(VIEW_KEY); } catch (e) {}
+  if (v !== "card" && v !== "table") {
+    v = (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(max-width:680px)").matches) ? "card" : "table";
+  }
+  applyView(v);
+}
+
+/* ---- 全屏 ---- */
+function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement || null; }
+function toggleFull() {
+  const el = document.documentElement;
+  if (fsEl()) {
+    const x = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+    if (x) { try { x.call(document); } catch(e) {} }
+  } else {
+    const r = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+    if (r) {
+      try {
+        const ret = r.call(el);
+        if (ret && ret.catch) ret.catch(function(){ alert("浏览器拒绝了全屏请求，请直接按键盘 F11。"); });
+      } catch(e) { alert("全屏失败，请直接按键盘 F11。"); }
+    } else {
+      alert("当前浏览器不支持按钮全屏，请按键盘 F11（Mac 按 Ctrl+Command+F）。");
+    }
+  }
+}
+function updFsBtn() {
+  const t = document.getElementById("fs-txt");
+  const b = document.getElementById("fsbtn");
+  if (!t || !b) return;
+  const on = !!fsEl();
+  t.textContent = on ? "退出全屏" : "全屏";
+  b.innerHTML = (on ? "⛒ " : "⛶ ") + '<span id="fs-txt">' + (on ? "退出全屏" : "全屏") + '</span><small>' + (on ? "或按 Esc" : "或按 F11") + '</small>';
+}
+["fullscreenchange","webkitfullscreenchange","msfullscreenchange"].forEach(function(e){ document.addEventListener(e, updFsBtn); });
+function openMod(id) { curMod = id; curDisease = null; curReportGroup = null; render(); }
+function openDisease(id) { curMod = "issues"; curDisease = id; render(); }
+function openDiseaseReport(disId, groupId) { curMod = "report"; curDisease = disId; curReportGroup = groupId; render(); }
+function backToList() { curDisease = null; render(); }
+initState();
+initView();
+render();
+</script>
+</body>
+</html>
