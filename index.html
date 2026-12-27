@@ -252,7 +252,8 @@ dad: {
         { date:"2026-09-20", event:"急性心梗", result:"下壁、侧壁ST段显著压低；当日第一次PCI，回旋支100%闭塞，植入支架2个" },
         { date:"2026-09-27", event:"心脏超声", result:"左室收缩功能正常" },
         { date:"2026-09-30", event:"第二次PCI", result:"右冠80%闭塞，植入支架1个；前降支70%狭窄暂不放支架" },
-        { date:"2026-09-30", event:"血脂", result:"LDL-C 3.04 mmol/L（目标<1.8），未达标" }
+        { date:"2026-09-30", event:"血脂", result:"LDL-C 3.04 mmol/L（目标<1.8），未达标" },
+        { date:"2026-11-02", event:"术后1个月复查", result:"LDL-C 1.75 mmol/L 已达标；肝肾功能、血糖正常；运动心肺负荷试验阴性，运动耐量中度减低" }
       ],
       meds: [
         { name:"阿司匹林", freq:"每日1次，每次1片", use:"抗血小板" },
@@ -266,7 +267,8 @@ dad: {
       exams: [
         { name:"心电图", date:"2026-09-20", result:"窦性心律，ST压低，下壁/侧壁心肌损伤" },
         { name:"心脏超声", date:"2026-09-27", result:"左室收缩功能正常" },
-        { name:"血脂", date:"2026-09-30", result:"LDL-C 3.04 mmol/L（目标<1.8）" }
+        { name:"血脂", date:"2026-09-30", result:"LDL-C 3.04 mmol/L（目标<1.8）" },
+        { name:"术后1个月复查", date:"2026-11-02", result:"LDL-C 1.75 mmol/L（达标）；肌酐86.6、血糖5.52正常；WBC 10.10↑；运动负荷试验阴性、运动耐量中度减低" }
       ]
     },
     { id:"dizzy", name:"头晕", start:"2026-10-03", dur:"本次", status:"好转观察中", tag:"t-yellow", chips:["正在治疗"], rg:"brain",
@@ -353,7 +355,7 @@ dad: {
     { name:"便潜血", g:"gi", note:"每年1次 · 双抗期间盯黑便" }
   ],
   checkup: [
-    { item:"抽血：血脂（LDL-C目标<1.8）+ 肝肾功 + 肌酸激酶 + 心电图", g:"heart", q:"2026Q4", post:"术后1个月", must:true, hot:true, note:"硬性节点 · 看血脂调没达标、他汀有没有副作用" },
+    { item:"抽血：血脂（LDL-C目标<1.8）+ 肝肾功 + 肌酸激酶 + 心电图", g:"heart", q:"2026Q4", post:"术后1个月", must:true, note:"已完成 2026-11-02 · LDL-C 1.75 达标、肝肾功能正常；见报告存档" },
     { item:"心脏超声 + 血脂 + 肝肾功能", g:"heart", q:"2026Q4", post:"术后3个月", must:true, note:"硬性节点 · 心功能评估" },
     { item:"肠镜 · 肠息肉随访", g:"gi", q:"2026Q4", hot:true, note:"2023年切10个、2025年切2个 · 本季度约上" },
     { item:"胸部CT（肺结节随访对比）+ 全面复查", g:"lung", q:"2027Q1", post:"术后6个月", must:true, note:"硬性节点 · 对比结节变化" },
@@ -364,6 +366,10 @@ dad: {
     {
       id:"heart", name:"心脏 · 冠脉",
       items: [
+        { id:"cpet1102", date:"2026-11-02", name:"运动心肺功能检查", result:"心脏负荷试验阴性；无氧阈达到 METS 3.3；最大负荷109W、最大摄氧量18.6 ml/kg/min（预计62%）；运动耐量中度减低；静态肺通气功能限制性通气功能障碍", mark:"异常" },
+        { id:"lipid1102", date:"2026-11-02", name:"血脂", result:"LDL-C 1.75 mmol/L（目标＜1.8，已达标）；TC 3.22、TG 1.05、HDL-C 1.20", mark:"正常（已达标）" },
+        { id:"bio1102", date:"2026-11-02", name:"生化（肝肾功/血糖/电解质）", result:"肌酐86.6、尿酸335.4、葡萄糖5.52、ALT 27.3、AST 21.7、CK 70.1、K 3.78，均在参考范围", mark:"正常" },
+        { id:"blood1102", date:"2026-11-02", name:"血常规", result:"WBC 10.10↑、中性粒细胞 6.39↑；Hb 158、PLT 211，无贫血", mark:"偏高" },
         { id:"ecg0920", date:"2026-09-20", name:"心电图", result:"窦性心律，ST压低，下壁/侧壁心肌损伤", mark:"异常" },
         { id:"echo0927", date:"2026-09-27", name:"心脏超声", result:"左室收缩功能正常", mark:"正常" },
         { id:"lipid0930", date:"2026-09-30", name:"血脂", result:"LDL-C 3.04 mmol/L（目标<1.8）", mark:"偏高" }
