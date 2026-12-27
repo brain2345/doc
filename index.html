@@ -712,6 +712,13 @@ function disKey(s) {
 }
 function issuesHtml(p) {
   const yr = s => { if (!s || s === "既往" || s === "待补充") return s || "—"; const m = String(s).match(/^(\d{4})/); return m ? m[1] + "年" : s; };
+  const durOf = d => {
+    const m = String(d.start || "").match(/^(\d{4})/);
+    if (!m) return d.dur;
+    const n = new Date().getFullYear() - (+m[1]);
+    const v = n <= 0 ? "一年内" : n + "年";
+    return /既往/.test(d.dur) ? "既往+" + v : v;
+  };
   const row = d => {
     const link = d.rg
       ? '<a onclick="event.stopPropagation();openDiseaseReport(\'' + d.id + '\',\'' + d.rg + '\')" title="跳转到该病的报告存档">' + d.name + '</a>'
@@ -720,7 +727,7 @@ function issuesHtml(p) {
     const tag = onMeds
       ? '<span class="tag ' + d.tag + ' t-go" onclick="event.stopPropagation();openMod(\'meds\')" title="点此查看用药清单">' + d.status + ' →</span>'
       : '<span class="tag ' + d.tag + '">' + d.status + '</span>';
-    return '<tr class="click" onclick="openDisease(\'' + d.id + '\')"><td class="c-main">' + link + '</td><td data-f="起病">' + yr(d.start) + '</td><td data-f="时长">' + d.dur + '</td><td data-f="状态">' + tag + '</td></tr>';
+    return '<tr class="click" onclick="openDisease(\'' + d.id + '\')"><td class="c-main">' + link + '</td><td data-f="起病">' + yr(d.start) + '</td><td data-f="时长">' + durOf(d) + '</td><td data-f="状态">' + tag + '</td></tr>';
   };
   const tbl = list => '<table class="k iss"><tr class="k-head"><th>疾病</th><th>起病年份</th><th>时长/状态</th><th>当前状态</th></tr>' +
     [...list].sort((a,b) => disKey(a.start).localeCompare(disKey(b.start))).map(row).join("") + '</table>';
