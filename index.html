@@ -150,8 +150,7 @@
   .pg-title:hover { background:#dbe8f7; }
   .pg-caret { width:14px; flex-shrink:0; font-size:13px; color:#5b6b7c; text-align:center; }
   .pg-icon { font-size:17px; line-height:1; }
-  .sym-li { position:relative; font-size:13.5px; color:#33475c; padding:4px 2px 4px 13px; border-top:1px solid #eef1f4; line-height:1.6; }
-  .sym-li::before { content:""; position:absolute; left:3px; top:12px; width:4px; height:4px; border-radius:50%; background:#b9c8d8; }
+  .sym-li { font-size:13.5px; color:#33475c; padding:5px 0; border-top:1px solid #eef1f4; line-height:1.6; }
   .pg-count { margin-left:auto; font-size:12px; font-weight:500; color:#5b6b7c; background:#fff; border:1px solid #d5e2f2; border-radius:10px; padding:1px 9px; white-space:nowrap; }
   .pg-empty { margin-left:auto; font-size:11.5px; color:#9aa8b8; white-space:nowrap; }
   .pgroup .plan-item:last-child { margin-bottom:0; }
@@ -240,13 +239,17 @@ dad: {
   ],
   symptoms: [
     { icon:"🧠", t:"头部相关", items:[
+      "2020年左右 开始头晕",
       "9月20日 珲春市人民医院脑核磁未见异常",
-      "9月30日 第二次支架手术后开始头晕；10月3日出院",
+      "9月30日 第二次支架手术后头晕加重",
+      "10月3日 出院，头晕卧位明显、伴恶心",
+      "10月6日 脑CT未见异常",
       "10月6日 19点嘴肿发麻，到23点发展到嘴、下巴、半边脸、胳膊发麻；当天输液天麻素",
-      "10月6日 脑CT未见异常；10月7日输液川芎嗪、天麻素",
+      "10月7日 输液川芎嗪、天麻素",
       "10月11日 检查颈部血管、脑血管",
-      "11月20日输液环磷腺苷葡胺；11月21日输液香丹注射液",
-      "至今一直发麻、发木；现在两边挂钩发木，总感觉嘴里有口水"
+      "11月20日 输液环磷腺苷葡胺",
+      "11月21日 输液香丹注射液",
+      "至今 一直发麻、发木；现在两边挂钩发木，总感觉嘴里有口水"
     ]},
     { icon:"🫀", t:"心脏相关", items:[
       "活动后心累、乏力（走快、走久明显）",
@@ -288,26 +291,16 @@ dad: {
         { name:"术后1个月复查", date:"2026-11-02", result:"LDL-C 1.75 mmol/L（达标）；肌酐86.6、血糖5.52正常；WBC 10.10↑；运动负荷试验阴性、运动耐量中度减低" }
       ]
     },
-    { id:"dizzy", name:"头晕", start:"2026-09-30", dur:"本次", status:"持续发麻发木", tag:"t-yellow", chips:["正在治疗"], rg:"brain",
-      summary:"9月30日第二次支架术后开始头晕，10月3日出院（卧位明显、伴恶心）。10月6日晚19点嘴肿发麻，至23点发展到嘴、下巴、半边脸、胳膊发麻，当天输液天麻素；10月7日输液川芎嗪、天麻素。脑CT、脑DWI未见异常；头颈动脉成像示双侧颈内动脉虹吸部轻-中度狭窄（动脉硬化），10月11日颈部血管超声示双侧多发斑块、右侧颈内动脉起始段狭窄约48%（<50%）。11月20日输液环磷腺苷葡胺、11月21日输液香丹注射液。至今仍发麻、发木，现两边挂钩发木、总感觉嘴里有口水。",
+    { id:"mi", name:"心肌梗死", start:"2026-09-20", dur:"本次", status:"支架术后", tag:"t-red", chips:["完成治疗","按时复查"], rg:"heart",
+      summary:"2026-09-20急性前侧壁心肌梗死（Killip I级），三支病变。回旋支100%闭塞、右冠80%闭塞，前降支70%狭窄；09-20与09-30两次PCI共植入支架3个。10-03出院，住院13天。",
       timeline: [
-        { date:"2026-09-20", event:"脑核磁", result:"珲春市人民医院，未见异常" },
-        { date:"2026-09-30", event:"第二次支架术后头晕起病", result:"术后开始头晕" },
-        { date:"2026-10-03", event:"出院", result:"头晕卧位明显，活动后稍缓解，伴恶心" },
-        { date:"2026-10-06", event:"脑CT", result:"未见异常" },
-        { date:"2026-10-06", event:"面麻发作", result:"19点嘴肿发麻，至23点发展到嘴、下巴、半边脸、胳膊发麻（右上脸→上唇→右下唇→鼻旁→额头→下巴→右臂胀感）；无肢体无力、言语不清、意识障碍；当天输液天麻素" },
-        { date:"2026-10-07", event:"改善循环治疗", result:"输液川芎嗪、天麻素，后明显好转" },
-        { date:"2026-10月", event:"脑核磁+头颈动脉成像", result:"头部DWI未见异常；双侧颈内动脉虹吸部管壁欠光整、管腔轻-中度狭窄（动脉硬化）" },
-        { date:"2026-10-11", event:"颈部血管超声", result:"双侧颈动脉多发斑块；右侧颈内动脉起始段狭窄约48%（<50%）；右侧锁骨下动脉斑块" },
-        { date:"2026-11-20", event:"输液", result:"环磷腺苷葡胺" },
-        { date:"2026-11-21", event:"输液", result:"香丹注射液" },
-        { date:"至今", event:"持续症状", result:"一直发麻、发木；现在两边挂钩发木，总感觉嘴里有口水" }
+        { date:"2026-09-20", event:"急性心梗入院", result:"急性前侧壁心肌梗死 Killip I级；下壁、侧壁ST段显著压低；第一次PCI，回旋支100%闭塞，植入支架2个" },
+        { date:"2026-09-30", event:"第二次PCI", result:"右冠80%闭塞，植入支架1个；前降支70%狭窄暂不放支架" },
+        { date:"2026-10-03", event:"出院", result:"出院诊断：急性前侧壁心肌梗死 Killip I级；慢性阻塞性肺病；住院13天" }
       ],
       exams: [
-        { name:"脑核磁", date:"2026-09-20", result:"未见异常" },
-        { name:"脑CT", date:"2026-10-06", result:"未见异常" },
-        { name:"脑核磁+头颈动脉成像", date:"2026-10月", result:"DWI未见异常；双侧颈内动脉虹吸部管壁欠光整、管腔轻-中度狭窄（动脉硬化）" },
-        { name:"颈部血管超声", date:"2026-10-11", result:"双侧颈动脉多发斑块；右侧颈内动脉起始段狭窄约48%（<50%）；右侧锁骨下动脉斑块" }
+        { name:"心电图", date:"2026-09-20", result:"窦性心律，ST压低，下壁/侧壁心肌损伤" },
+        { name:"出院诊断书", date:"2026-10-03", result:"急性前侧壁心肌梗死 Killip I级；慢性阻塞性肺病" }
       ]
     },
     { id:"nodule", name:"肺结节", start:"2026-09-27", dur:"随访中", status:"6个月复查", tag:"t-yellow", chips:["按时复查"], rg:"lung",
