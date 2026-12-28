@@ -106,7 +106,14 @@
   .t-yellow { background:#fdf6ea; color:#b06a10; }
   .t-blue { background:#e8f0fb; color:#1e5eb8; }
   .t-green { background:#e6f7ec; color:#1c7c43; }
-  .plan-item { display:flex; gap:12px; align-items:flex-start; border-radius:8px; padding:8px 12px; margin-bottom:6px; border:1px solid #e6ecf3; background:#fff; }
+  .plan-item { display:flex; gap:10px; align-items:flex-start; border-radius:8px; padding:8px 12px; margin-bottom:6px; border:1px solid #e6ecf3; background:#fff; }
+  .p-check { flex-shrink:0; width:20px; height:20px; line-height:19px; text-align:center; font-size:15px; color:#b9c8d8; cursor:pointer; user-select:none; background:transparent; border:0; padding:0; }
+  .p-check:hover { color:#2e7d52; }
+  .done-box { margin-top:10px; border:1px solid #e6ecf3; border-radius:8px; background:#f8fafc; }
+  .done-head { padding:6px 12px; font-size:12px; color:#8a97a5; cursor:pointer; user-select:none; }
+  .done-item { font-size:12px; color:#9aa8b8; padding:5px 12px; border-top:1px solid #eef1f4; cursor:pointer; }
+  .done-item:hover { color:#5b6b7c; }
+  .done-item b { color:#2e7d52; font-weight:600; margin-right:4px; }
   .plan-item.hot { background:#fff; border-color:#e6ecf3; border-left:3px solid #c04a4a; }
   .plan-item.soon { background:#fff; border-color:#e6ecf3; border-left:3px solid #c9a04a; }
   .plan-item .p-title { font-weight:600; font-size:14px; color:#2a3b4d; line-height:1.4; }
@@ -680,6 +687,20 @@ function annualHtml(p) {
   return '<div class="annual"><div class="an-head" onclick="toggleAnnual()"><span class="pg-caret">' + (open ? '▾' : '▸') + '</span><span class="pg-icon">🗓</span>每年体检必做<span class="an-tip">' + a.length + ' 项 · 点开看</span></div>' +
     '<div class="an-body" style="display:' + (open ? 'block' : 'none') + '">' + rows + '</div></div>';
 }
+const DONE_KEY = "bama_checkup_done";
+let DONE = [];
+try { DONE = JSON.parse(localStorage.getItem(DONE_KEY) || "[]"); } catch (e) {}
+if (!Array.isArray(DONE)) DONE = [];
+const DONE_OPEN = {};
+const doneKey = (person, p) => person + "|" + (p.q || "") + "|" + p.item + "|" + (p.post || "");
+const notDone = p => DONE.indexOf(doneKey(curPerson, p)) < 0;
+function toggleDone(key) {
+  const i = DONE.indexOf(key);
+  if (i >= 0) DONE.splice(i, 1); else DONE.push(key);
+  try { localStorage.setItem(DONE_KEY, JSON.stringify(DONE)); } catch (e) {}
+  render();
+}
+function toggleDoneList() { DONE_OPEN[curPerson] = !DONE_OPEN[curPerson]; render(); }
 function planHtml(list, noGroup) {
   const splitItem = s => {
     const m = String(s).match(/^(.+?)([（(].+)$/);
@@ -700,12 +721,14 @@ function planHtml(list, noGroup) {
       : '<div class="p-day">' + q.short + '</div><div class="p-dt">' + q.sub + '</div>';
     const ti = splitItem(p.item);
     const subHtml = ti.sub ? '<div class="p-sub">' + ti.sub + '</div>' : '';
-    return '<div class="plan-item ' + cls + '"><div><div class="p-title">' + ico + ' ' + ti.main + must + '</div>' + subHtml + '<div class="p-note">' + p.note + '</div></div><div class="p-date">' + right + '</div></div>';
+    const chk = '<button type="button" class="p-check" title="点一下打钩，标记已完成" onclick="toggleDone(\'' + doneKey(curPerson, p) + '\')">☐</button>';
+    return '<div class="plan-item ' + cls + '">' + chk + '<div><div class="p-title">' + ico + ' ' + ti.main + must + '</div>' + subHtml + '<div class="p-note">' + p.note + '</div></div><div class="p-date">' + right + '</div></div>';
   };
-  if (!list.length) return '<p class="none">暂无安排</p>';
+  const active = list.filter(notDone);
+  if (!active.length) return '';
   if (noGroup) {
     const seen = {}, out = [];
-    list.forEach(function (p) {
+    active.forEach(function (p) {
       if (seen[p.item]) { seen[p.item]._n++; return; }
       const c = Object.assign({}, p); c._n = 1; seen[p.item] = c; out.push(c);
     });
@@ -717,14 +740,18 @@ function planHtml(list, noGroup) {
   const exp = expandPlan(list);
   const used = QUARTERS.filter(x => x.id >= curQId());
   const blocks = used.map(q => {
-    const sub = exp.filter(p => (p.q || "tbd") === q.id);
+    const sub = exp.filter(p => (p.q || "tbd") === q.id && notDone(p));
+    if (!sub.length) return '';
     const now = q.id === curQId() ? '<span class="pg-now">本季度</span>' : '';
     const open = !!Q_OPEN[q.id];
-    const cnt = sub.length ? '<span class="pg-count">' + sub.length + ' 项</span>' : '<span class="pg-empty">无安排</span>';
-    const inner = sub.length ? sub.map(render).join("") : '<p class="none">本季度没有固定安排 · 年度项目见上方清单</p>';
+    const cnt = '<span class="pg-count">' + sub.length + ' 项</span>';
+    const inner = sub.map(render).join("");
     return '<div class="pgroup"><div class="pg-title" onclick="toggleQ(\'' + q.id + '\')"><span class="pg-caret">' + (open ? '▾' : '▸') + '</span><span class="pg-icon">📅</span>' + q.name + now + cnt + '</div><div class="pg-body" style="display:' + (open ? 'block' : 'none') + '">' + inner + '</div></div>';
   }).join("");
-  return blocks + '<p class="plan-tip">点季度标题展开 · 每年固定要做的在上方「每年体检必做」，这里只列有明确时间点的项目。</p>';
+  const finished = exp.filter(p => !notDone(p));
+  const doneHtml = finished.length ? '<div class="done-box"><div class="done-head" onclick="toggleDoneList()">☑ 已完成 ' + finished.length + ' 项 · ' + (DONE_OPEN[curPerson] ? '点开可撤销' : '点开查看') + '</div><div class="done-body" style="display:' + (DONE_OPEN[curPerson] ? 'block' : 'none') + '">' +
+    finished.map(p => '<div class="done-item" title="点一下撤销" onclick="toggleDone(\'' + doneKey(curPerson, p) + '\')"><b>☑</b>' + (p.q || '') + ' · ' + p.item + ' <span style="margin-left:8px">撤销</span></div>').join("") + '</div></div>' : '';
+  return blocks + doneHtml + (blocks || doneHtml ? '<p class="plan-tip">点季度标题展开；做完点 ☐ 打钩即不再显示。每年固定要做的在上方「每年体检必做」。</p>' : '');
 }
 const Q_OPEN = {};
 function toggleQ(id) { Q_OPEN[id] = !Q_OPEN[id]; render(); }
