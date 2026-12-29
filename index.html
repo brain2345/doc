@@ -194,11 +194,12 @@
     body.view-table table.k.surg th:nth-child(3) { width:22%; }
     body.view-table table.k.surg th:nth-child(4) { width:36%; }
   }
-.img-card{margin:0 0 16px;padding:0 0 12px;border-bottom:1px solid #eef1f4}
-.img-t{font-size:13.5px;color:#2c3e50;font-weight:600;margin-bottom:6px}
-.img-card img{display:block;width:100%;max-width:560px;height:auto;border:1px solid #e3e8ee;border-radius:6px}
-.img-n{font-size:12px;color:#8195a8;margin-top:6px}
-.img-card img{cursor:zoom-in}
+.img-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.img-cat{font-size:13px;font-weight:600;color:#17406e;margin:12px 0 7px}
+.img-card{margin:0;padding:0}
+.img-card img{display:block;width:100%;height:92px;object-fit:cover;object-position:top center;background:#f8fafc;border:1px solid #e3e8ee;border-radius:7px;cursor:zoom-in}
+.img-t{font-size:11.5px;color:#5b6b7c;line-height:1.35;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.img-n{display:none}
 #imgbox{position:fixed;top:0;left:0;right:0;bottom:0;z-index:9999;display:none;background:rgba(0,0,0,.93)}
 #imgbox .ib-bg{width:100%;height:100%;overflow:auto;text-align:center;padding:48px 8px 20px;box-sizing:border-box}
 #imgbox .ib-bg img{max-width:100%;height:auto;display:inline-block}
@@ -416,10 +417,10 @@ dad: {
     {
       id:"img", name:"原图留存",
       items: [
-        { id:"img_discharge", date:"2026-10-03", name:"出院诊断书", result:"珲春市人民医院 · 09-20～10-03 住院", img:"discharge" },
-        { id:"img_lip", date:"2026-10-06", name:"嘴肿照片", result:"10月6日晚嘴肿发麻时拍摄", img:"lip" },
-        { id:"img_mr", date:"2026-10月", name:"脑核磁+头颈动脉成像报告", result:"珲春市人民医院影像诊断报告单", img:"mr" },
-        { id:"img_us", date:"2026-10-11", name:"颈部血管超声报告", result:"珲春市人民医院超声检查报告单", img:"us" }
+        { id:"img_discharge", date:"2026-10-03", name:"出院诊断书", result:"珲春市人民医院 · 09-20～10-03 住院", img:"discharge", cat:"心脏 · 冠脉" },
+        { id:"img_lip", date:"2026-10-06", name:"嘴肿照片", result:"10月6日晚嘴肿发麻时拍摄", img:"lip", cat:"脑部 · 血管" },
+        { id:"img_mr", date:"2026-10月", name:"脑核磁+头颈动脉成像报告", result:"珲春市人民医院影像诊断报告单", img:"mr", cat:"脑部 · 血管" },
+        { id:"img_us", date:"2026-10-11", name:"颈部血管超声报告", result:"珲春市人民医院超声检查报告单", img:"us", cat:"脑部 · 血管" }
       ]
     }
   ]
@@ -630,9 +631,9 @@ mom: {
     {
       id:"img", name:"原图留存",
       items: [
-        { id:"img_mom_us", date:"2026-12-29", name:"甲状腺彩超报告", result:"珲春市人民医院 · 右叶下极结节 ACR-TI-RADS 4类", img:"mom_us" },
-        { id:"img_mom_lipid", date:"2026-12-28", name:"血脂 + 血清铁检验单", result:"珲春市人民医院 · TG 3.15↑、HDL-C 0.93↓", img:"mom_lipid" },
-        { id:"img_mom_blood", date:"2026-12-28", name:"血常规检验单", result:"珲春市人民医院 · HGB 147、无贫血", img:"mom_blood" }
+        { id:"img_mom_us", date:"2026-12-29", name:"甲状腺彩超报告", result:"珲春市人民医院 · 右叶下极结节 ACR-TI-RADS 4类", img:"mom_us", cat:"甲状腺" },
+        { id:"img_mom_lipid", date:"2026-12-28", name:"血脂 + 血清铁检验单", result:"珲春市人民医院 · TG 3.15↑、HDL-C 0.93↓", img:"mom_lipid", cat:"血液 · 化验" },
+        { id:"img_mom_blood", date:"2026-12-28", name:"血常规检验单", result:"珲春市人民医院 · HGB 147、无贫血", img:"mom_blood", cat:"血液 · 化验" }
       ]
     }
   ]
@@ -868,10 +869,13 @@ function reportHtml(p) {
     const g = groups.find(x => x.id === curReportGroup);
     if (!g) { curReportGroup = null; return reportHtml(p); }
     if (curReportGroup === "img") {
-      const pics = g.items.map(it => '<div class="img-card"><div class="img-t">' + ymOnly(it.date) + ' · ' + it.name + '</div><img src="' + ARCHIVE_IMGS[it.img] + '" alt="' + it.name + '" onclick="openImg(\'' + it.img + '\')"><div class="img-n">' + it.result + '</div></div>').join("");
+      const cats = [], byCat = {};
+      g.items.forEach(it => { const c = it.cat || "其他"; if (!byCat[c]) { byCat[c] = []; cats.push(c); } byCat[c].push(it); });
+      const pics = cats.map(c => '<div class="img-cat">' + c + '</div><div class="img-grid">' +
+        byCat[c].map(it => '<div class="img-card"><img src="' + ARCHIVE_IMGS[it.img] + '" alt="' + it.name + '" onclick="openImg(\'' + it.img + '\')"><div class="img-t">' + ymOnly(it.date) + ' · ' + it.name + '</div></div>').join("") + '</div>').join("");
       return '<button class="back" onclick="backReport()">← 返回报告分类</button>' +
         '<div class="d-title"><span class="pg-icon">🖼</span>' + g.name + '</div>' + pics +
-        '<p style="font-size:13px;color:#8195a8;margin-top:8px">点图片放大查看；再点图片可切换 1:1 原尺寸。</p>';
+        '<p style="font-size:13px;color:#8195a8;margin-top:10px">点图片放大查看；再点图片可切换 1:1 原尺寸。</p>';
     }
     const items = [...g.items].sort((a,b) => String(b.date).localeCompare(String(a.date))).map(it => {
       const mcls = markCls(it.mark);
